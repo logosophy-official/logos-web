@@ -1,0 +1,44 @@
+[project]
+name = "logos-web"
+version = "0.1.0"
+description = "Módulo do logos-cli: registra comandos cli.command:* via CDI"
+readme = "README.md"
+requires-python = ">=3.14"
+keywords = ["logos", "cli", "cdi", "command-line"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries",
+]
+dependencies = [
+    "logos-cdi>=0.3.0",
+    "logos-cli>=0.3.0",
+]
+
+[project.urls]
+Repository = "https://github.com/logosophy/logos-web"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+logos-cdi = { index = "fury" }
+logos-cli = { index = "fury" }
+
+[[tool.uv.index]]
+name = "fury"
+url = "https://pypi.fury.io/logosophy/"
+publish-url = "https://push.fury.io/logosophy/"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
