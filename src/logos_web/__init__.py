@@ -1,12 +1,56 @@
+from logos_cdi.references import Reference, Decorated, CurrentContext, Method, Call, Group
 from logos_cdi.abstract import AbstractContext
 from logos_cdi.application import AbstractModule
 from logos_cdi.container import Container
-from logos_cdi.resources import Service
+from logos_cdi.resources import Service, Singleton
+from logos_web.reference import NextMiddlewareReference
+from typing import List
 
 
-class LogosWebModule(AbstractModule):
+class WebModule(AbstractModule):
+
+    def __init__(self, middlewares: List[str] = None):
+        super().__init__()
+        self.middlewares = middlewares or []
 
     def define_context(self, context: AbstractContext) -> AbstractContext:
         return context.nested(Container({
-            'cli.command:hello': Service('logos_web.commands.HelloCommand', {}),
+            'starlette_instance': Singleton('starlette.applications.Starlette', {
+                'debug': True
+            }),
+            'cli.command:server:run': Service('logos_web.commands.ServerRunCommand', {
+                "main_module": Reference('application')
+            }),
+            'web.template_loader:web': Singleton('logos_web.template.DirectoryTemplateLoader', {
+                'path': self.dirname / 'templates'
+            }),
+            'web.template_loader': Singleton('logos_web.template.TemplateLoader', {
+                'loaders': Group(r'^web.template_loader:(?P<name>.+)')
+            }),
+            'web.templating': Singleton('logos_web.template.Jinja2Templating', {
+                'loader': Reference('web.template_loader')
+            }),
+            'web.middleware_resolver': Singleton('logos_web.middleware.MiddlewareResolver', {
+                'middlewares': self.middlewares
+            }),
+            'web.middleware.logging': Singleton('logos_web.middleware.LoggingMiddleware', {
+                'nested': NextMiddlewareReference()
+            }),
+            'web.router_register': Singleton('logos_web.register.YamlRouteRegister', {
+                'path': self.dirname / 'routes.yml',
+                'parent': Decorated(context)
+            }),
+            'web.router': Singleton('logos_web.router.Router', {
+                'context': CurrentContext(),
+                'server': Reference('starlette_instance')
+            }),
+            'web.server_factory': Singleton('logos_web.factory.ServerFactory', {
+                'router_register': Reference('web.router_register'),
+                'server': Reference('starlette_instance'),
+                'router': Reference('web.router')
+            }),
+            'web.server': Singleton(Method('web.server_factory', 'create'), {}),
+            'web.controller.home': Service('logos_web.controller.HomeController', {
+                'templating': Reference('web.templating')
+            })
         }))

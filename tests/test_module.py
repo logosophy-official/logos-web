@@ -1,32 +1,62 @@
 import sys
+from argparse import ArgumentParser
 
 from logos_cdi.application import Application
 
 from logos_cli import CLIModule
 from logos_cli.delegator import DelegatorCommand
-from logos_web import LogosWebModule
-from logos_web.commands import HelloCommand
+from logos_web import WebModule
+from logos_web.commands import ServerRunCommand
 
 
 def make_app():
-    return Application(modules=[CLIModule(), LogosWebModule()])
+    return Application(modules=[CLIModule(), WebModule()])
 
 
-def test_module_registers_hello_command():
+def test_module_registers_server_run_command():
     app = make_app()
     delegator = app.get('cli.command')
     assert isinstance(delegator, DelegatorCommand)
-    assert set(delegator.commands.keys()) == {'hello', 'collect:skills'}
-    assert isinstance(delegator.commands['hello'], HelloCommand)
+    assert set(delegator.commands.keys()) == {'server:run', 'collect:skills'}
+    assert isinstance(delegator.commands['server:run'], ServerRunCommand)
 
 
-def test_hello_command_default_name(capsys, monkeypatch):
-    monkeypatch.setattr(sys, 'argv', ['logos', 'hello'])
+def test_server_run_command_default_arguments():
+    cmd = ServerRunCommand(WebModule())
+    parser = ArgumentParser()
+    cmd.define_arguments(parser)
+    args = parser.parse_args([])
+    assert args.port == 8000
+    assert args.host == '127.0.0.1'
+    assert args.workers == 1
+    assert args.reload is False
+
+
+def test_server_run_command_custom_arguments():
+    cmd = ServerRunCommand(WebModule())
+    parser = ArgumentParser()
+    cmd.define_arguments(parser)
+    args = parser.parse_args(['--port', '9000', '--host', '0.0.0.0', '--workers', '4', '--reload'])
+    assert args.port == 9000
+    assert args.host == '0.0.0.0'
+    assert args.workers == 4
+    assert args.reload is True
+
+
+def test_server_run_command_execute_calls_uvicorn(monkeypatch):
+    """execute() deve chamar uvicorn.run com os argumentos parseados."""
+    calls = {}
+
+    def fake_run(**kwargs):
+        calls.update(kwargs)
+
+    monkeypatch.setattr('logos_web.commands.uvicorn.run', fake_run)
+    monkeypatch.setattr(sys, 'argv', ['logos', 'server:run', '--port', '7777'])
+
     make_app().get('cli.command').execute()
-    assert capsys.readouterr().out.strip() == 'Hello, Anonymous'
 
-
-def test_hello_command_custom_name(capsys, monkeypatch):
-    monkeypatch.setattr(sys, 'argv', ['logos', 'hello', '--name', 'Elielton'])
-    make_app().get('cli.command').execute()
-    assert capsys.readouterr().out.strip() == 'Hello, Elielton'
+    assert calls['port'] == 7777
+    assert calls['app'] == 'logos_web.asgi:app'
+    assert calls['host'] == '127.0.0.1'
+    assert calls['workers'] == 1
+    assert calls['reload'] is False

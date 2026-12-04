@@ -1,0 +1,5 @@
+routes:
+  home:
+    path: /
+    methods: [GET]
+    endpoint: web.controller.home:index
