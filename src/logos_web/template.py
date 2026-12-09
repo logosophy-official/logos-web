@@ -73,8 +73,11 @@ class Jinja2Templating(AbstractTemplating):
     def make_globals(self) -> Mapping[str, Any]:
         return {name: SimpleNamespace(**module.define_functions()) for name, module in self.modules.items()}
 
+    async def render_template(self, path: str, context: Mapping[str, Any]) -> str:
+        template = self.env.get_template(path)
+        return await template.render_async(context)
+
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if self.env is None:
             self.env = await self.create_environment()
-        template = self.env.get_template(path)
-        return await template.render_async(context)
+        return await self.render_template(path, context)
