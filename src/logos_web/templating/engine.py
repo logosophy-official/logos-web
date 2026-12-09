@@ -1,24 +1,11 @@
-from datetime import datetime
 from threading import Lock
-from typing import Any, Callable, Mapping
+from typing import Any, Mapping
 
 from jinja2 import DictLoader, select_autoescape
 from jinja2.sandbox import SandboxedEnvironment
 
 from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating, AbstractTemplateModule
-from logos_web.frozen import FrozenFunction, FrozenNamespace
-
-
-class WebTemplateModule(AbstractTemplateModule):
-    """Funções de template do próprio logos-web, expostas como ``{{ modules.web.* }}``."""
-
-    def define_functions(self) -> Mapping[str, Callable]:
-        return {
-            'year': self.year,
-        }
-
-    def year(self) -> int:
-        return datetime.now().year
+from logos_web.templating.frozen import FrozenFunction, FrozenNamespace
 
 
 class Jinja2Templating(AbstractTemplating):

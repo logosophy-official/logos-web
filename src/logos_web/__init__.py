@@ -22,17 +22,17 @@ class WebModule(AbstractModule):
             'cli.command:server:run': Service('logos_web.commands.ServerRunCommand', {
                 "main_module": Reference('application')
             }),
-            'web.template_loader:web': Singleton('logos_web.loaders.DirectoryTemplateLoader', {
+            'web.template_loader:web': Singleton('logos_web.templating.loaders.DirectoryTemplateLoader', {
                 'path': self.dirname / 'templates'
             }),
-            'web.template_loader': Singleton('logos_web.loaders.TemplateLoader', {
+            'web.template_loader': Singleton('logos_web.templating.loaders.TemplateLoader', {
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }),
-            'web.templating': Singleton('logos_web.templating.Jinja2Templating', {
+            'web.templating': Singleton('logos_web.templating.engine.Jinja2Templating', {
                 'loader': Reference('web.template_loader'),
                 'modules': Group(r'^web\.template_module\:(?P<name>.+)$')
             }),
-            'web.template_module:web': Service('logos_web.templating.WebTemplateModule', {}),
+            'web.template_module:web': Service('logos_web.templating.functions.WebTemplateModule', {}),
             'web.middleware_resolver': Singleton('logos_web.middleware.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }),
