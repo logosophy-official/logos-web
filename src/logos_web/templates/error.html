@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>λogos-web — erro {{ error_type }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --logos-cyan:   #0B2A50;
+    --logos-cyan-2: #123E75;
+    --logos-ink:    #0B1026;
+    --logos-paper:  #F8FAFC;
+    --logos-orange: #F97316;
+    --logos-trace:  #BFE0FF;
+    --logos-text:   #5B6478;
+
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { background: var(--logos-cyan); }
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #EAF4FF;
+    min-height: 100vh;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(rgba(143, 186, 232, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    pointer-events: none;
+  }
+  body > * { position: relative; z-index: 1; }
+
+  h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
+
+  .logos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-6) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-header .brand {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.4rem;
+    color: #EAF4FF;
+    text-decoration: none;
+  }
+  .logos-header .brand .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-header .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+  }
+
+  .logos-hero {
+    text-align: center;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-hero .error-type {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    color: #EAF4FF;
+  }
+  .logos-hero .error-type .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--logos-trace);
+    margin-top: var(--space-3);
+    font-size: 1.05rem;
+  }
+  .logos-hero .request-line {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--logos-orange);
+    margin-top: var(--space-4);
+    text-transform: uppercase;
+  }
+
+  .trace-section {
+    margin: var(--space-8) 0 0;
+    padding: 0 clamp(1.5rem, 6vw, 6rem);
+    min-height: calc(100vh - 340px);
+    display: flex;
+    flex-direction: column;
+  }
+  .trace-section .terminal { flex: 1; display: flex; flex-direction: column; }
+  .trace-section .term-body { flex: 1; }
+  .trace-section .section-title { font-size: clamp(1.25rem, 2.5vw, 1.6rem); margin-bottom: var(--space-2); color: #FFFFFF; }
+  .trace-section .section-desc { color: var(--logos-trace); margin-bottom: var(--space-6); max-width: 62ch; }
+  .trace-section .section-desc code { color: #FFFFFF; }
+  .trace-section .error-message {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: #FFB59A;
+    background: rgba(249, 115, 22, 0.08);
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-6);
+    overflow-x: auto;
+  }
+
+  .body-box {
+    border: 1px solid rgba(191, 224, 255, 0.16);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-6);
+    overflow-x: auto;
+  }
+  .body-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+    margin-bottom: var(--space-3);
+  }
+  .body-table { border-collapse: collapse; font-family: var(--font-mono); font-size: 0.82rem; }
+  .body-table td { padding: var(--space-1) var(--space-4) var(--space-1) 0; vertical-align: top; white-space: pre; }
+  .body-name { color: var(--logos-orange); }
+  .body-value { color: #EAF4FF; }
+
+  .terminal {
+    background: var(--logos-ink);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #EAF4FF;
+    overflow: hidden;
+    border: 1px solid rgba(191, 224, 255, 0.12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+  .terminal .term-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.1);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.5);
+  }
+  .terminal .term-bar .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgba(191, 224, 255, 0.4);
+  }
+  .terminal .term-body {
+    padding: var(--space-2) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: pre;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+  .tb-line { display: block; padding: 0 var(--space-6); white-space: pre; line-height: 1.2; }
+  .tb-line.tb-head { color: rgba(191, 224, 255, 0.55); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.68rem; }
+  .tb-line.tb-frame { color: var(--logos-trace); }
+  .tb-line.tb-frame .tb-file { color: #FFFFFF; }
+  .tb-line.tb-frame .tb-line-no { color: var(--logos-orange); }
+  .tb-line.tb-frame .tb-fn { color: var(--logos-trace); }
+  .tb-line.tb-frame .tb-in { color: rgba(191, 224, 255, 0.5); }
+  .tb-line.tb-code { color: rgba(234, 244, 255, 0.75); }
+  .tb-line.tb-exc {
+    color: var(--logos-orange);
+    font-weight: 500;
+    font-size: 0.88rem;
+    border-top: 1px solid rgba(191, 224, 255, 0.12);
+  }
+
+  .logos-footer {
+    text-align: center;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-footer .nota {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--logos-trace);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="logos-header">
+  <a href="/" class="brand"><span class="lambda">λ</span>ogos-web</a>
+  <span class="meta">debug · stack trace</span>
+</header>
+
+<section class="logos-hero">
+  <h1 class="error-type"><span class="lambda">λ</span> {{ error_type }}</h1>
+  <p class="tagline">a aplicação está em modo debug — o erro foi revelado</p>
+  <p class="request-line">{{ method }} {{ path }} · 500</p>
+</section>
+
+<section class="trace-section">
+  <h2 class="section-title">Stack trace</h2>
+  <p class="section-desc">Exceção levantada durante o request. Esta página só é renderizada com <code>debug=True</code>.</p>
+
+  <p class="error-message">{{ error_message }}</p>
+
+  {% if body_kind %}
+  <div class="body-box">
+    <p class="body-label">body do request · {{ body_kind }}{% if content_type %} · {{ content_type }}{% endif %}</p>
+    <table class="body-table">
+      {% for f in body_fields %}
+      <tr><td class="body-name">{{ f.name }}</td><td class="body-value">{{ f.value }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="terminal">
+    <div class="term-bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span style="margin-left:var(--space-2);">traceback · {{ error_type }}</span>
+    </div>
+    <div class="term-body">{% for line in traceback_lines %}{% if line.kind == 'frame' and line.file %}<span class="tb-line tb-frame">  <span class="tb-in">File</span> <span class="tb-file">"{{ line.file }}"</span>, <span class="tb-in">line</span> <span class="tb-line-no">{{ line.line }}</span>, <span class="tb-in">in</span> <span class="tb-fn">{{ line.func }}</span></span>
+{% else %}<span class="tb-line tb-{{ line.kind }}">{{ line.raw | safe }}</span>
+{% endif %}{% endfor %}</div>
+  </div>
+</section>
+
+<footer class="logos-footer">
+  <p class="nota">λogos-web · modo debug · em produção este erro vira um 500 genérico</p>
+</footer>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
 from typing import List
 
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import Response, JSONResponse
 from time import time
 
 from logos_cdi.abstract import AbstractContext, AbstractReference
@@ -41,6 +41,28 @@ class MiddlewareResolver:
 
     async def dispatch(self, context: AbstractContext, request: Request) -> Response:
         return await context.get(self.first_middleware).handle(context, request)
+
+
+class ExceptionHandlerMiddleware(AbstractMiddleware):
+    """Primeiro elo da cadeia: nunca vaza stack trace no response em produção.
+
+    Com ``debug=True`` delega a renderização da página de erro ao
+    ``PageController`` (``web.controller.page:error``); com ``debug=False``
+    devolve 500 genérico em JSON.
+    """
+
+    def __init__(self, nested: AbstractReference, debug: bool = False, page: object = None):
+        super().__init__(nested)
+        self.debug = debug
+        self.page = page
+
+    async def handle(self, context: AbstractContext, request: Request) -> Response:
+        try:
+            return await super().handle(context, request)
+        except Exception as e:
+            if self.debug and self.page is not None:
+                return await self.page.error(request, error=e)
+            return JSONResponse({"errors": {"server": ["Internal server error"]}}, status_code=500)
 
 
 class LoggingMiddleware(AbstractMiddleware):
