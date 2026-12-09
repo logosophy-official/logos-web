@@ -10,8 +10,9 @@ from logos_cdi.resources import Service
 from logos_cli import CLIModule
 from logos_web import WebModule
 from logos_web.abstract import AbstractTemplateModule
-from logos_web.templating import WebTemplateModule
-from logos_web.template import Jinja2Templating, TemplateLoader, FrozenNamespace
+from logos_web.templating import WebTemplateModule, Jinja2Templating
+from logos_web.loaders import TemplateLoader
+from logos_web.frozen import FrozenNamespace
 
 
 def make_client(extra: Container = None):

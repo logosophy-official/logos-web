@@ -22,13 +22,13 @@ class WebModule(AbstractModule):
             'cli.command:server:run': Service('logos_web.commands.ServerRunCommand', {
                 "main_module": Reference('application')
             }),
-            'web.template_loader:web': Singleton('logos_web.template.DirectoryTemplateLoader', {
+            'web.template_loader:web': Singleton('logos_web.loaders.DirectoryTemplateLoader', {
                 'path': self.dirname / 'templates'
             }),
-            'web.template_loader': Singleton('logos_web.template.TemplateLoader', {
+            'web.template_loader': Singleton('logos_web.loaders.TemplateLoader', {
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }),
-            'web.templating': Singleton('logos_web.template.Jinja2Templating', {
+            'web.templating': Singleton('logos_web.templating.Jinja2Templating', {
                 'loader': Reference('web.template_loader'),
                 'modules': Group(r'^web\.template_module\:(?P<name>.+)$')
             }),
