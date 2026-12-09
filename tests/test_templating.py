@@ -11,7 +11,7 @@ from logos_cli import CLIModule
 from logos_web import WebModule
 from logos_web.abstract import AbstractTemplateModule
 from logos_web.templating import WebTemplateModule
-from logos_web.template import Jinja2Templating, TemplateLoader
+from logos_web.template import Jinja2Templating, TemplateLoader, FrozenNamespace
 
 
 def make_client(extra: Container = None):
@@ -84,6 +84,19 @@ def test_template_without_functions_still_renders():
     templating = Jinja2Templating(loader=make_stub_templating().loader, modules={})
     html = __import__('asyncio').run(templating.render('plain.html', {}))
     assert 'sem funcoes' in html
+
+
+def test_modules_global_is_read_only():
+    templating = make_stub_templating()
+    __import__('asyncio').run(templating.render('plain.html', {}))
+    modules = templating.env.globals['modules']
+    assert isinstance(modules, FrozenNamespace)
+    with pytest.raises(AttributeError):
+        modules.stub = 'x'
+    with pytest.raises(AttributeError):
+        modules.stub.greet = 'x'
+    with pytest.raises(AttributeError):
+        modules.inexistente
 
 
 def test_render_rejects_modules_in_context():

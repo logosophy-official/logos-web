@@ -1,5 +1,4 @@
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Callable, Mapping, Any
 from threading import Lock
 
@@ -52,6 +51,32 @@ class TemplateLoader(AbstractTemplateLoader):
         return self.cache
 
 
+class FrozenNamespace:
+    """Namespace somente leitura: acesso direto por atributo, sem escrita.
+
+    O ``__getattr__`` resolve o nome no mapeamento interno, então o Jinja2
+    acerta na primeira tentativa (sem cair no fallback de subscript do
+    ``Environment.getattr``); o ``__setattr__`` bloqueia qualquer atribuição.
+    """
+
+    __slots__ = ('_mapping',)
+
+    def __init__(self, mapping: Mapping[str, Any]):
+        object.__setattr__(self, '_mapping', mapping)
+
+    def __getattr__(self, name: str) -> Any:
+        try:
+            return self._mapping[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError('globals de template são somente leitura')
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError('globals de template são somente leitura')
+
+
 class Jinja2Templating(AbstractTemplating):
 
     def __init__(self, loader: AbstractTemplateLoader, modules: Mapping[str, AbstractTemplateModule] = None):
@@ -64,11 +89,11 @@ class Jinja2Templating(AbstractTemplating):
     async def create_environment(self) -> Environment:
         templates = await self.loader.load()
         env = Environment(loader=DictLoader(templates), enable_async=True)
-        env.globals['modules'] = SimpleNamespace(**self.make_globals())
+        env.globals['modules'] = FrozenNamespace(self.make_globals())
         return env
 
     def make_globals(self) -> Mapping[str, Any]:
-        return {name: SimpleNamespace(**module.define_functions()) for name, module in self.modules.items()}
+        return {name: FrozenNamespace(module.define_functions()) for name, module in self.modules.items()}
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if 'modules' in context:
