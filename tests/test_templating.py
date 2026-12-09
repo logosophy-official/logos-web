@@ -137,6 +137,22 @@ def test_sandbox_environment_is_used():
     assert isinstance(templating.env, SandboxedEnvironment)
 
 
+def test_autoescape_escapes_context_values():
+    templating = make_stub_templating()
+    templating.loader.cache['esc.html'] = '{{ nome }}'
+    html = __import__('asyncio').run(templating.render('esc.html', {'nome': '<script>alert(1)</script>'}))
+    assert '<script>' not in html
+    assert '&lt;script&gt;' in html
+
+
+def test_autoescape_respects_markup():
+    from markupsafe import Markup
+    templating = make_stub_templating()
+    templating.loader.cache['markup.html'] = '{{ html_seguro }}'
+    html = __import__('asyncio').run(templating.render('markup.html', {'html_seguro': Markup('<b>ok</b>')}))
+    assert '<b>ok</b>' in html
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):
