@@ -99,6 +99,19 @@ def test_modules_global_is_read_only():
         modules.inexistente
 
 
+def test_template_functions_are_read_only():
+    templating = make_stub_templating()
+    __import__('asyncio').run(templating.render('plain.html', {}))
+    greet = templating.env.globals['modules'].stub.greet
+    assert greet('mundo') == 'ola mundo'
+    with pytest.raises(AttributeError):
+        greet.atributo = 'x'
+    with pytest.raises(AttributeError):
+        greet.__globals__
+    with pytest.raises(AttributeError):
+        del greet.atributo
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):

@@ -77,6 +77,31 @@ class FrozenNamespace:
         raise AttributeError('globals de template são somente leitura')
 
 
+class FrozenFunction:
+    """Callable somente leitura: delega a chamada e bloqueia o resto.
+
+    Impede que o template anexe atributos na função real ou alcance
+    internos como ``__globals__``; apenas ``__call__`` vaza.
+    """
+
+    __slots__ = ('_func',)
+
+    def __init__(self, func: Callable):
+        object.__setattr__(self, '_func', func)
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        return self._func(*args, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        raise AttributeError('funções de template são somente leitura')
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise AttributeError('funções de template são somente leitura')
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError('funções de template são somente leitura')
+
+
 class Jinja2Templating(AbstractTemplating):
 
     def __init__(self, loader: AbstractTemplateLoader, modules: Mapping[str, AbstractTemplateModule] = None):
@@ -93,7 +118,10 @@ class Jinja2Templating(AbstractTemplating):
         return env
 
     def make_globals(self) -> Mapping[str, Any]:
-        return {name: FrozenNamespace(module.define_functions()) for name, module in self.modules.items()}
+        return {
+            name: FrozenNamespace({fn_name: FrozenFunction(fn) for fn_name, fn in module.define_functions().items()})
+            for name, module in self.modules.items()
+        }
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if 'modules' in context:
