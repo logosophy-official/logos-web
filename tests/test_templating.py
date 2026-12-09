@@ -194,6 +194,40 @@ def test_validation_skipped_without_debug():
     assert html  # sem debug, objeto passa sem validação
 
 
+def test_frozen_function_validates_args_in_debug():
+    from logos_web.templating.frozen import FrozenFunction
+    fn = FrozenFunction(lambda x: x, debug=True)
+    with pytest.raises(ValueError, match='args\[0\]'):
+        fn(object())
+    with pytest.raises(ValueError, match='kwargs\[x\]'):
+        fn(x={1: 'a'})
+
+
+def test_frozen_function_validates_return_in_debug():
+    from logos_web.templating.frozen import FrozenFunction
+    fn = FrozenFunction(lambda: object(), debug=True)
+    with pytest.raises(ValueError, match='retorno'):
+        fn()
+
+
+def test_frozen_function_skips_validation_without_debug():
+    from logos_web.templating.frozen import FrozenFunction
+    fn = FrozenFunction(lambda x: x, debug=False)
+    assert fn(object()) is not None
+
+
+def test_debug_templating_wires_validation_into_functions():
+    templating = Jinja2Templating(
+        loader=make_stub_templating().loader,
+        modules={'stub': StubTemplateModule()},
+        debug=True,
+    )
+    greet = templating.make_globals()['stub'].greet
+    with pytest.raises(ValueError, match='args\[0\]'):
+        greet(object())
+    assert greet('mundo') == 'ola mundo'
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):

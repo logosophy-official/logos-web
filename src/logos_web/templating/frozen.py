@@ -1,5 +1,7 @@
 from typing import Any, Callable, Mapping
 
+from logos_web.templating.validation import validate_value
+
 
 class FrozenNamespace:
     """Namespace somente leitura: acesso direto por atributo, sem escrita.
@@ -37,12 +39,17 @@ class FrozenFunction:
 
     Impede que o template anexe atributos na função real ou alcance
     internos como ``__globals__``; apenas ``__call__`` vaza.
+
+    Com ``debug=True`` valida argumentos e retorno com a mesma regra do
+    contexto (``validate_value``): funções de template só recebem e
+    devolvem tipos básicos ou ``Markup``.
     """
 
-    __slots__ = ('_func',)
+    __slots__ = ('_func', '_debug')
 
-    def __init__(self, func: Callable):
+    def __init__(self, func: Callable, debug: bool = False):
         object.__setattr__(self, '_func', func)
+        object.__setattr__(self, '_debug', debug)
 
     def __getattribute__(self, name: str) -> Any:
         if name.startswith('_') and name != '__class__':
@@ -50,7 +57,16 @@ class FrozenFunction:
         return object.__getattribute__(self, name)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        return object.__getattribute__(self, '_func')(*args, **kwargs)
+        debug = object.__getattribute__(self, '_debug')
+        if debug:
+            for index, arg in enumerate(args):
+                validate_value(arg, f'args[{index}]')
+            for key, value in kwargs.items():
+                validate_value(value, f'kwargs[{key}]')
+        result = object.__getattribute__(self, '_func')(*args, **kwargs)
+        if debug:
+            validate_value(result, 'retorno')
+        return result
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError('funções de template são somente leitura')

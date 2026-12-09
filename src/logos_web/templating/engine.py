@@ -3,33 +3,10 @@ from typing import Any, Mapping
 
 from jinja2 import DictLoader, select_autoescape
 from jinja2.sandbox import SandboxedEnvironment
-from markupsafe import Markup
 
 from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating, AbstractTemplateModule
 from logos_web.templating.frozen import FrozenFunction, FrozenNamespace
-
-
-def validate_context(context: Mapping[str, Any], path: str = 'context') -> None:
-    """Valida recursivamente que o contexto contém só tipos básicos e ``Markup``.
-
-    Templates só devem ver dado puro: escalares, dict/list/tuple/set aninhados
-    e ``Markup`` (o caminho controlado para HTML). Qualquer objeto com API
-    pública vira ``ValueError`` com o caminho completo — falha explícita e
-    cedo, na cara de quem escreveu o controller.
-    """
-    if isinstance(context, (str, int, float, bool)) or context is None or isinstance(context, Markup):
-        return
-    if isinstance(context, dict):
-        for key, value in context.items():
-            if not isinstance(key, str):
-                raise ValueError(f'chave não-string no context em {path}: {key!r}')
-            validate_context(value, f'{path}.{key}')
-        return
-    if isinstance(context, (list, tuple, set)):
-        for index, value in enumerate(context):
-            validate_context(value, f'{path}[{index}]')
-        return
-    raise ValueError(f'tipo não permitido no context em {path}: {type(context).__name__}')
+from logos_web.templating.validation import validate_context
 
 
 class Jinja2Templating(AbstractTemplating):
@@ -60,7 +37,10 @@ class Jinja2Templating(AbstractTemplating):
 
     def make_globals(self) -> Mapping[str, Any]:
         return {
-            name: FrozenNamespace({fn_name: FrozenFunction(fn) for fn_name, fn in module.define_functions().items()})
+            name: FrozenNamespace({
+                fn_name: FrozenFunction(fn, debug=self.debug)
+                for fn_name, fn in module.define_functions().items()
+            })
             for name, module in self.modules.items()
         }
 
