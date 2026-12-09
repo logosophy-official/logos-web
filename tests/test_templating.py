@@ -152,6 +152,48 @@ def test_autoescape_respects_markup():
     assert '<b>ok</b>' in html
 
 
+def make_debug_templating() -> Jinja2Templating:
+    templating = Jinja2Templating(loader=make_stub_templating().loader, modules={}, debug=True)
+    return templating
+
+
+def test_debug_validation_rejects_object_in_context():
+    templating = make_debug_templating()
+    templating.loader.cache['obj.html'] = '{{ user }}'
+    with pytest.raises(ValueError, match='context.user'):
+        __import__('asyncio').run(templating.render('obj.html', {'user': object()}))
+
+
+def test_debug_validation_rejects_nested_object_with_path():
+    templating = make_debug_templating()
+    templating.loader.cache['nested.html'] = '{{ itens[0].dono }}'
+    with pytest.raises(ValueError, match=r'context.itens\[0\].dono'):
+        __import__('asyncio').run(templating.render('nested.html', {'itens': [{'dono': object()}]}))
+
+
+def test_debug_validation_accepts_basic_types_and_markup():
+    from markupsafe import Markup
+    templating = make_debug_templating()
+    templating.loader.cache['ok.html'] = '{{ a }} {{ l[0] }} {{ m }}'
+    html = __import__('asyncio').run(templating.render('ok.html', {
+        'a': 1, 'l': ['x', 2.0, True, None], 'm': Markup('<b>fixo</b>'),
+    }))
+    assert '1' in html
+
+
+def test_debug_validation_rejects_non_string_key():
+    templating = make_debug_templating()
+    with pytest.raises(ValueError, match='chave não-string'):
+        __import__('asyncio').run(templating.render('plain.html', {1: 'x'}))
+
+
+def test_validation_skipped_without_debug():
+    templating = make_stub_templating()
+    templating.loader.cache['obj.html'] = '{{ user }}'
+    html = __import__('asyncio').run(templating.render('obj.html', {'user': object()}))
+    assert html  # sem debug, objeto passa sem validação
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):

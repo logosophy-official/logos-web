@@ -30,7 +30,8 @@ class WebModule(AbstractModule):
             }),
             'web.templating': Singleton('logos_web.templating.engine.Jinja2Templating', {
                 'loader': Reference('web.template_loader'),
-                'modules': Group(r'^web\.template_module\:(?P<name>.+)$')
+                'modules': Group(r'^web\.template_module\:(?P<name>.+)$'),
+                'debug': self.debug
             }),
             'web.template_module:web': Service('logos_web.templating.functions.WebTemplateModule', {}),
             'web.middleware_resolver': Singleton('logos_web.middleware.MiddlewareResolver', {
