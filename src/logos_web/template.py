@@ -64,13 +64,15 @@ class Jinja2Templating(AbstractTemplating):
     async def create_environment(self) -> Environment:
         templates = await self.loader.load()
         env = Environment(loader=DictLoader(templates), enable_async=True)
-        env.globals.update(self.make_globals())
+        env.globals['modules'] = SimpleNamespace(**self.make_globals())
         return env
 
     def make_globals(self) -> Mapping[str, Any]:
         return {name: SimpleNamespace(**module.define_functions()) for name, module in self.modules.items()}
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
+        if 'modules' in context:
+            raise ValueError("render n\u00e3o aceita 'modules' no context: use {{ modules.<modulo>.<funcao>() }} nos templates")
         if self.env is None:
             with self.lock:
                 if self.env is None:

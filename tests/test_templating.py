@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Callable, Mapping
 
+import pytest
 from starlette.testclient import TestClient
 
 from logos_cdi.application import Application
@@ -46,7 +47,7 @@ def make_stub_templating() -> Jinja2Templating:
 
     return Jinja2Templating(
         loader=StubLoader({
-            'ola.html': 'ola {{ stub.greet("mundo") }} {{ stub.now() }}',
+            'ola.html': 'ola {{ modules.stub.greet("mundo") }} {{ modules.stub.now() }}',
             'plain.html': 'sem funcoes',
         }),
         modules={'stub': StubTemplateModule()},
@@ -83,3 +84,16 @@ def test_template_without_functions_still_renders():
     templating = Jinja2Templating(loader=make_stub_templating().loader, modules={})
     html = __import__('asyncio').run(templating.render('plain.html', {}))
     assert 'sem funcoes' in html
+
+
+def test_render_rejects_modules_in_context():
+    templating = make_stub_templating()
+    with pytest.raises(ValueError, match="modules"):
+        __import__('asyncio').run(templating.render('plain.html', {'modules': {}}))
+
+
+def test_template_context_still_works():
+    templating = make_stub_templating()
+    templating.loader.cache['nome.html'] = 'ola {{ nome }}'
+    html = __import__('asyncio').run(templating.render('nome.html', {'nome': 'logos'}))
+    assert 'ola logos' in html
