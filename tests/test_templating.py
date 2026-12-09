@@ -109,6 +109,10 @@ def test_template_functions_are_read_only():
     with pytest.raises(AttributeError):
         greet.__globals__
     with pytest.raises(AttributeError):
+        greet._func
+    with pytest.raises(AttributeError):
+        templating.env.globals['modules']._mapping
+    with pytest.raises(AttributeError):
         del greet.atributo
 
 

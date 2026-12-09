@@ -64,9 +64,14 @@ class FrozenNamespace:
     def __init__(self, mapping: Mapping[str, Any]):
         object.__setattr__(self, '_mapping', mapping)
 
+    def __getattribute__(self, name: str) -> Any:
+        if name.startswith('_') and name != '__class__':
+            raise AttributeError('globals de template são somente leitura')
+        return object.__getattribute__(self, name)
+
     def __getattr__(self, name: str) -> Any:
         try:
-            return self._mapping[name]
+            return object.__getattribute__(self, '_mapping')[name]
         except KeyError:
             raise AttributeError(name) from None
 
@@ -89,8 +94,13 @@ class FrozenFunction:
     def __init__(self, func: Callable):
         object.__setattr__(self, '_func', func)
 
+    def __getattribute__(self, name: str) -> Any:
+        if name.startswith('_') and name != '__class__':
+            raise AttributeError('funções de template são somente leitura')
+        return object.__getattribute__(self, name)
+
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        return self._func(*args, **kwargs)
+        return object.__getattribute__(self, '_func')(*args, **kwargs)
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError('funções de template são somente leitura')
