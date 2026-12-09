@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>λogos-web — 404</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --logos-cyan:   #0B2A50;
+    --logos-cyan-2: #123E75;
+    --logos-ink:    #0B1026;
+    --logos-paper:  #F8FAFC;
+    --logos-orange: #F97316;
+    --logos-trace:  #BFE0FF;
+    --logos-text:   #5B6478;
+
+    --radius-md: 8px;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { background: var(--logos-cyan); }
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #EAF4FF;
+    min-height: 100vh;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(rgba(143, 186, 232, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    pointer-events: none;
+  }
+  body > * { position: relative; z-index: 1; }
+
+  h1 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
+
+  .logos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-6) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-header .brand {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.4rem;
+    color: #EAF4FF;
+    text-decoration: none;
+  }
+  .logos-header .brand .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-header .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+  }
+
+  .logos-hero {
+    text-align: center;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .logos-hero .status {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(3.5rem, 10vw, 6rem);
+    color: #EAF4FF;
+    line-height: 1;
+  }
+  .logos-hero .status .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--logos-trace);
+    margin-top: var(--space-3);
+    font-size: 1.05rem;
+  }
+  .logos-hero .request-line {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--logos-orange);
+    margin-top: var(--space-4);
+    text-transform: uppercase;
+  }
+  .logos-hero .hero-actions { margin-top: var(--space-8); display: flex; gap: var(--space-4); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: var(--space-2) var(--space-4);
+    border-radius: 6px;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-primary-orange { background: var(--logos-orange); color: #FFFFFF; }
+  .btn-primary-orange:hover { background: #EA6A0F; }
+  .btn-ghost-dark { background: transparent; color: var(--logos-trace); }
+  .btn-ghost-dark:hover { background: rgba(191, 224, 255, 0.1); color: #FFFFFF; }
+
+  .logos-footer { text-align: center; padding: var(--space-12) clamp(1.5rem, 6vw, 6rem); }
+  .logos-footer .nota {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--logos-trace);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="logos-header">
+  <a href="/" class="brand"><span class="lambda">λ</span>ogos-web</a>
+  <span class="meta">404 · not found</span>
+</header>
+
+<section class="logos-hero">
+  <h1 class="status"><span class="lambda">λ</span> 404</h1>
+  <p class="tagline">esta rota não está registrada no routes.yml</p>
+  <p class="request-line">{{ method }} {{ path }} · 404</p>
+  <div class="hero-actions">
+    <a href="/" class="btn btn-primary-orange">Voltar para a home</a>
+    <a href="/api/v1/hello" class="btn btn-ghost-dark">Testar /api/v1/hello</a>
+  </div>
+</section>
+
+<footer class="logos-footer">
+  <p class="nota">λogos-web · 404 · a rota catch-all /{full_path:path} atendeu este pedido</p>
+</footer>
+
+</body>
+</html>

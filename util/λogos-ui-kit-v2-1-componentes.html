@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>λogos UI Kit v2.1 — Componentes</title>
+<style>
+  /* ============================================================
+     λogos UI Kit v2.1 — a página inteira é a PRANCHA (cianotipo
+     quadriculado); cada seção é uma FOLHA DE PAPEL sobre ela.
+     Tokens canônicos da identidade visual oficial.
+     ============================================================ */
+  :root {
+    --logos-cyan:   #0B2A50;
+    --logos-cyan-2: #123E75;
+    --logos-ink:    #0B1026;
+    --logos-paper:  #F8FAFC;
+    --logos-orange: #F97316;
+    --logos-trace:  #BFE0FF;
+    --logos-text:   #5B6478;
+    --logos-grid:   #8FBAE8;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* A página inteira é a prancha: fundo cianotipo + grade blueprint
+     contínua em toda a viewport, com máscara radial nas bordas. */
+  html { background: var(--logos-cyan); }
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #EAF4FF;
+    min-height: 100vh;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(rgba(143, 186, 232, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    pointer-events: none;
+  }
+  body > * { position: relative; z-index: 1; }
+
+  /* ---------- Tipografia ---------- */
+  h1, h2, h3, .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .display { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+  .tagline {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--logos-trace);
+  }
+  .fig {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-3);
+  }
+  .fig::after {
+    content: "";
+    width: 48px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  /* ---------- Folhas de papel sobre a prancha ---------- */
+  .sheet {
+    background: var(--logos-paper);
+    color: var(--logos-ink);
+    max-width: 1040px;
+    margin: var(--space-8) auto;
+    padding: var(--space-12) var(--space-8);
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(191, 224, 255, 0.2);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
+  }
+  .sheet .section-title { font-size: clamp(1.25rem, 2.5vw, 1.6rem); margin-bottom: var(--space-2); }
+  .sheet .section-desc { color: var(--logos-text); margin-bottom: var(--space-8); max-width: 62ch; }
+
+  /* Palco escuro dentro da folha, para demonstrar o tema cianotipo */
+  .stage-dark {
+    background: var(--logos-cyan-2);
+    border-radius: var(--radius-md);
+    padding: var(--space-8);
+    color: #EAF4FF;
+    border: 1px solid rgba(191, 224, 255, 0.14);
+  }
+  .stage-dark .stage-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+    margin-bottom: var(--space-4);
+  }
+
+  /* ============================================================
+     HEADER (sobre a prancha)
+     ============================================================ */
+  .logos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4);
+  }
+  .logos-header .brand {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.4rem;
+    color: #EAF4FF;
+    text-decoration: none;
+  }
+  .logos-header .brand .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-nav { display: flex; gap: var(--space-6); list-style: none; }
+  .logos-nav a {
+    color: var(--logos-trace);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.15s;
+  }
+  .logos-nav a:hover { color: #FFFFFF; }
+  .logos-header .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+  }
+
+  /* ============================================================
+     HERO (sobre a prancha)
+     ============================================================ */
+  .logos-hero {
+    text-align: center;
+    padding: var(--space-12) var(--space-8) var(--space-12);
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+  .logos-hero .wordmark-hero {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    color: #EAF4FF;
+  }
+  .logos-hero .wordmark-hero .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline { margin-top: var(--space-3); font-size: 1.05rem; }
+  .cota {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: var(--space-6) auto 0;
+    max-width: 340px;
+    color: var(--logos-trace);
+  }
+  .cota::before, .cota::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(191, 224, 255, 0.35);
+  }
+  .cota .cota-tick {
+    width: 1px;
+    height: 8px;
+    background: rgba(191, 224, 255, 0.5);
+    margin: 0 1px;
+  }
+  .cota .cota-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0 var(--space-3);
+  }
+  .logos-hero .hero-actions { margin-top: var(--space-8); display: flex; gap: var(--space-4); justify-content: center; flex-wrap: wrap; }
+
+  /* ============================================================
+     BOTÕES — inspirado no shadcn/ui: sólido, borda fina,
+     sombra mínima (shadow-sm), hover só troca o tom do fundo.
+     ============================================================ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: var(--space-2) var(--space-4);
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  /* Primário no cianotipo: papel sólido sobre o azul */
+  .btn-primary {
+    background: var(--logos-paper);
+    color: var(--logos-ink);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  .btn-primary:hover { background: #E4EBF5; }
+  .btn-primary:active { background: #D8E1EE; }
+  /* Variante laranja (máx. 1 por página, só no escuro) */
+  .btn-primary-orange {
+    background: var(--logos-orange);
+    color: #FFFFFF;
+    border-color: transparent;
+  }
+  .btn-primary-orange:hover { background: #EA6A0F; }
+  .btn-primary-orange:active { background: #D95F0C; }
+  /* Outline no escuro */
+  .btn-outline-dark {
+    background: transparent;
+    color: var(--logos-trace);
+    border-color: rgba(191, 224, 255, 0.3);
+    box-shadow: none;
+  }
+  .btn-outline-dark:hover { background: rgba(191, 224, 255, 0.08); color: #FFFFFF; }
+  /* Primário no papel: tinta sólida */
+  .btn-primary-light {
+    background: var(--logos-ink);
+    color: var(--logos-paper);
+    border-color: var(--logos-ink);
+  }
+  .btn-primary-light:hover { background: #1A2140; }
+  .btn-primary-light:active { background: #232C52; }
+  /* Outline no papel */
+  .btn-outline-light {
+    background: transparent;
+    color: var(--logos-ink);
+    border-color: rgba(11, 16, 38, 0.18);
+    box-shadow: none;
+  }
+  .btn-outline-light:hover { background: rgba(11, 16, 38, 0.05); }
+  /* Ghost: sem borda, só hover de fundo */
+  .btn-ghost-dark {
+    background: transparent;
+    color: var(--logos-trace);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .btn-ghost-dark:hover { background: rgba(191, 224, 255, 0.1); color: #FFFFFF; }
+  .btn-ghost-light {
+    background: transparent;
+    color: var(--logos-ink);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .btn-ghost-light:hover { background: rgba(11, 16, 38, 0.05); }
+  .btn-sm { padding: var(--space-1) var(--space-3); font-size: 0.82rem; }
+  .btn-lg { padding: var(--space-3) var(--space-8); font-size: 1rem; }
+
+  /* ============================================================
+     CARDS
+     ============================================================ */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-6);
+  }
+  .card {
+    position: relative;
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    border: 1px solid;
+    transition: border-color 0.15s ease;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 18px;
+    height: 18px;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+    border-top-left-radius: var(--radius-lg);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .card-dark {
+    background: var(--logos-cyan);
+    border-color: rgba(191, 224, 255, 0.16);
+    color: #EAF4FF;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .card-dark:hover { border-color: rgba(191, 224, 255, 0.32); }
+  .card-dark::before { color: var(--logos-orange); opacity: 0.9; }
+  .card-dark h3 { color: #FFFFFF; margin-bottom: var(--space-2); font-size: 1.1rem; }
+  .card-dark p { color: var(--logos-trace); font-size: 0.92rem; }
+  .card-light {
+    background: #FFFFFF;
+    border-color: rgba(11, 16, 38, 0.1);
+    color: var(--logos-ink);
+    box-shadow: 0 1px 2px rgba(11, 16, 38, 0.05);
+  }
+  .card-light:hover { border-color: rgba(11, 16, 38, 0.22); }
+  .card-light::before { color: var(--logos-ink); }
+  .card-light h3 { color: var(--logos-ink); margin-bottom: var(--space-2); font-size: 1.1rem; }
+  .card-light p { color: var(--logos-text); font-size: 0.92rem; }
+  .card-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: var(--space-3);
+  }
+  .card-dark .card-tag { color: var(--logos-orange); }
+  .card-light .card-tag { color: var(--logos-ink); font-style: italic; }
+
+  /* ============================================================
+     LISTAS
+     ============================================================ */
+  .logos-list { list-style: none; position: relative; padding-left: var(--space-4); }
+  .logos-list::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: var(--space-4);
+    bottom: var(--space-4);
+    border-left: 1px dashed rgba(191, 224, 255, 0.3);
+  }
+  .logos-list li {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+  }
+  .logos-list li::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * var(--space-4) + 5px);
+    top: 50%;
+    width: calc(var(--space-4) - 6px);
+    border-top: 1px dashed rgba(191, 224, 255, 0.3);
+  }
+  .logos-list .bullet {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--logos-orange);
+    flex-shrink: 0;
+  }
+  .logos-list .item-title { color: #EAF4FF; font-weight: 500; }
+  .logos-list .item-desc { color: var(--logos-trace); font-size: 0.9rem; }
+
+  .logos-list-light::before { border-left-color: rgba(11, 16, 38, 0.2); }
+  .logos-list-light li::before { border-top-color: rgba(11, 16, 38, 0.2); }
+  .logos-list-light .bullet { color: var(--logos-ink); }
+  .logos-list-light .item-title { color: var(--logos-ink); }
+  .logos-list-light .item-desc { color: var(--logos-text); }
+
+  .logos-steps { list-style: none; counter-reset: step; }
+  .logos-steps li {
+    counter-increment: step;
+    display: flex;
+    gap: var(--space-4);
+    padding: var(--space-3) 0;
+    align-items: baseline;
+  }
+  .logos-steps li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--logos-orange);
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+
+  /* ============================================================
+     TABELAS
+     ============================================================ */
+  .logos-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .logos-table th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.3);
+    color: var(--logos-trace);
+    font-weight: 400;
+  }
+  .logos-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.1);
+    color: #EAF4FF;
+  }
+  .logos-table tr:last-child td { border-bottom: none; }
+  .logos-table tbody tr { transition: background 0.12s; }
+  .logos-table tbody tr:hover { background: rgba(191, 224, 255, 0.06); }
+  .logos-table code { font-family: var(--font-mono); font-size: 0.85em; color: var(--logos-trace); }
+
+  .logos-table-light th { border-bottom-color: rgba(11, 16, 38, 0.2); color: var(--logos-text); }
+  .logos-table-light td { border-bottom-color: rgba(11, 16, 38, 0.08); color: var(--logos-ink); }
+  .logos-table-light tbody tr:hover { background: rgba(11, 16, 38, 0.03); }
+  .logos-table-light code { color: var(--logos-text); }
+
+  /* ============================================================
+     TERMINAL
+     ============================================================ */
+  .terminal {
+    background: var(--logos-ink);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: #EAF4FF;
+    overflow: hidden;
+    border: 1px solid rgba(191, 224, 255, 0.12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+  .terminal .term-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.1);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.5);
+  }
+  .terminal .term-bar .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgba(191, 224, 255, 0.4);
+  }
+  .terminal .term-body { padding: var(--space-4) var(--space-6); overflow-x: auto; }
+  .terminal .prompt { color: var(--logos-orange); font-style: italic; }
+  .terminal .cmd { color: var(--logos-trace); }
+
+  /* ============================================================
+     FOOTER (sobre a prancha)
+     ============================================================ */
+  .logos-footer {
+    text-align: center;
+    padding: var(--space-12) var(--space-8);
+  }
+  .logos-footer .nota {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--logos-trace);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER + HERO diretamente sobre a prancha ============ -->
+<header class="logos-header">
+  <a href="#" class="brand"><span class="lambda">λ</span>ogos</a>
+  <nav>
+    <ul class="logos-nav">
+      <li><a href="#botoes">Botões</a></li>
+      <li><a href="#cards">Cards</a></li>
+      <li><a href="#listas">Listas</a></li>
+      <li><a href="#tabelas">Tabelas</a></li>
+    </ul>
+  </nav>
+  <span class="meta">ui kit · v2.1</span>
+</header>
+
+<section class="logos-hero">
+  <h1 class="wordmark-hero"><span class="lambda">λ</span>ogos</h1>
+  <p class="tagline">λόγος · o princípio pelo qual as coisas se ordenam</p>
+  <div class="cota">
+    <span class="cota-tick"></span>
+    <span class="cota-label">fig. 00 · wordmark</span>
+    <span class="cota-tick"></span>
+  </div>
+  <div class="hero-actions">
+    <a href="#" class="btn btn-primary-orange">Começar</a>
+    <a href="#" class="btn btn-ghost-dark">Documentação</a>
+  </div>
+</section>
+
+<!-- ============ FOLHA 1: BOTÕES ============ -->
+<section class="sheet" id="botoes">
+  <p class="fig" style="color:var(--logos-text);">fig. 01 · botões</p>
+  <h2 class="section-title">Botões</h2>
+  <p class="section-desc">Estilo shadcn adaptado ao logos: fundo sólido, borda fina, sombra mínima. No hover só o tom do fundo muda.</p>
+
+  <div class="stage-dark" style="margin-bottom:var(--space-6);">
+    <p class="stage-label">sobre o cianotipo</p>
+    <div style="display:flex;gap:var(--space-4);flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-primary">Primário (papel)</button>
+      <button class="btn btn-primary-orange">Destaque (laranja)</button>
+      <button class="btn btn-outline-dark">Outline</button>
+      <button class="btn btn-ghost-dark">Ghost</button>
+      <button class="btn btn-primary btn-sm">Pequeno</button>
+      <button class="btn btn-primary btn-lg">Grande</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:var(--space-4);flex-wrap:wrap;align-items:center;">
+    <button class="btn btn-primary-light">Primário (tinta)</button>
+    <button class="btn btn-outline-light">Outline</button>
+    <button class="btn btn-ghost-light">Ghost</button>
+    <button class="btn btn-primary-light btn-sm">Pequeno</button>
+    <button class="btn btn-primary-light btn-lg">Grande</button>
+  </div>
+</section>
+
+<!-- ============ FOLHA 2: CARDS ============ -->
+<section class="sheet" id="cards">
+  <p class="fig" style="color:var(--logos-text);">fig. 02 · cards</p>
+  <h2 class="section-title">Cards</h2>
+  <p class="section-desc">Fundo sólido, borda fina, sombra mínima. Corner mark em L no canto. No hover, só a borda escurece.</p>
+
+  <div class="stage-dark" style="margin-bottom:var(--space-6);">
+    <p class="stage-label">sobre o cianotipo</p>
+    <div class="card-grid">
+      <div class="card card-dark">
+        <span class="card-tag">logos-cdi</span>
+        <h3>Container CDI</h3>
+        <p>Injeção de dependência com contextos hierárquicos. Tudo é recurso nomeado, resolvido preguiçosamente.</p>
+      </div>
+      <div class="card card-dark">
+        <span class="card-tag">logos-cli</span>
+        <h3>Motor de CLI</h3>
+        <p>Descobre comandos registrados como recursos <code style="font-family:var(--font-mono);font-size:0.85em;">cli.command:&lt;nome&gt;</code>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card card-light">
+      <span class="card-tag">logos-cdi</span>
+      <h3>Container CDI</h3>
+      <p>Injeção de dependência com contextos hierárquicos para Python 3.14+.</p>
+    </div>
+    <div class="card card-light">
+      <span class="card-tag">logos-cli</span>
+      <h3>Motor de CLI</h3>
+      <p>Motor genérico que consome recursos CDI como comandos de terminal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOLHA 3: LISTAS ============ -->
+<section class="sheet" id="listas">
+  <p class="fig" style="color:var(--logos-text);">fig. 03 · listas</p>
+  <h2 class="section-title">Listas</h2>
+  <p class="section-desc">Linha vertical tracejada com filetes horizontais: a árvore parent → children do contexto CDI.</p>
+
+  <div class="stage-dark" style="margin-bottom:var(--space-6);">
+    <p class="stage-label">sobre o cianotipo</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8);">
+      <div>
+        <h3 style="color:#FFFFFF;font-size:1rem;margin-bottom:var(--space-3);">Bullets λ</h3>
+        <ul class="logos-list">
+          <li><span class="bullet">λ</span><div><span class="item-title">Registre recursos</span><br><span class="item-desc">Nomeie cada recurso num contexto</span></div></li>
+          <li><span class="bullet">λ</span><div><span class="item-title">Monte a Application</span><br><span class="item-desc">Exponha via LOGOS_APP_URL</span></div></li>
+          <li><span class="bullet">λ</span><div><span class="item-title">logos serve</span><br><span class="item-desc">A CLI descobre e agrupa comandos</span></div></li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="color:#FFFFFF;font-size:1rem;margin-bottom:var(--space-3);">Passos</h3>
+        <ol class="logos-steps">
+          <li><span style="color:#EAF4FF;">Registre recursos no contexto</span></li>
+          <li><span style="color:#EAF4FF;">Monte a Application</span></li>
+          <li><span style="color:#EAF4FF;">Rode <code style="font-family:var(--font-mono);color:var(--logos-trace);">logos serve</code></span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <ul class="logos-list logos-list-light" style="max-width:520px;">
+    <li><span class="bullet">λ</span><div><span class="item-title">Registre recursos</span><br><span class="item-desc">Nomeie cada recurso num contexto</span></div></li>
+    <li><span class="bullet">λ</span><div><span class="item-title">Monte a Application</span><br><span class="item-desc">Exponha via LOGOS_APP_URL</span></div></li>
+  </ul>
+</section>
+
+<!-- ============ FOLHA 4: TABELAS + TERMINAL ============ -->
+<section class="sheet" id="tabelas">
+  <p class="fig" style="color:var(--logos-text);">fig. 04 · tabelas & terminal</p>
+  <h2 class="section-title">Tabelas & Terminal</h2>
+  <p class="section-desc">Cabeçalho em monospace uppercase, filetes horizontais e hover de linha. O terminal é um recorte escuro.</p>
+
+  <div class="stage-dark" style="margin-bottom:var(--space-6);">
+    <p class="stage-label">tabela sobre o cianotipo</p>
+    <table class="logos-table">
+      <thead>
+        <tr><th>Recurso</th><th>Tipo</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cli.command:serve</code></td><td>CLI</td><td>Serve a aplicação web</td></tr>
+        <tr><td><code>cli.command:init</code></td><td>CLI</td><td>Cria projeto a partir do template</td></tr>
+        <tr><td><code>app.context:main</code></td><td>CDI</td><td>Contexto raiz da aplicação</td></tr>
+        <tr><td><code>safe_reference()</code></td><td>CDI</td><td>Resolução preguiçosa de referências circulares</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <table class="logos-table logos-table-light" style="margin-bottom:var(--space-8);">
+    <thead>
+      <tr><th>Módulo</th><th>Versão</th><th>Dependências</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>logos-cdi</code></td><td>0.3.0</td><td>nenhuma (puro)</td></tr>
+      <tr><td><code>logos-cli</code></td><td>0.2.1</td><td>logos-cdi</td></tr>
+      <tr><td><code>logos-module-template</code></td><td>1.0.0</td><td>cookiecutter</td></tr>
+    </tbody>
+  </table>
+
+  <div class="terminal">
+    <div class="term-bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span style="margin-left:var(--space-2);">logos-cli · terminal</span>
+    </div>
+    <div class="term-body">
+      <span class="prompt">λ</span> <span class="cmd">logos serve --app main:app</span><br>
+      <span style="color:#5B6478;">→ Application descoberta · 3 comandos registrados</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER sobre a prancha ============ -->
+<footer class="logos-footer">
+  <p class="nota">λogos UI Kit v2.1 · dez/2026 · a página é a prancha, as seções são folhas de papel</p>
+</footer>
+
+</body>
+</html>

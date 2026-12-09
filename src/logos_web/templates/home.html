@@ -1,275 +1,448 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>logos — the install worked</title>
-  <meta name="description" content="logos-web start page: seu servidor logos está no ar. Configure rotas em routes.yml e crie seus endpoints.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --black: #1f1f1f;
-      --black-soft: #2a2a2a;
-      --cream: #fff8e7;
-      --text: #f5f2ec;
-      --muted: #a8a29e;
-      --line: rgba(255, 255, 255, 0.1);
-      --card: rgba(255, 255, 255, 0.04);
-      --sun-100: #FFD800;
-      --sun-500: #FFA110;
-      --sun-700: #FF8205;
-      --sun-900: #FA500F;
-      --red: #E10500;
-      --grad-sunset: linear-gradient(90deg, var(--red) 0%, var(--sun-900) 25%, var(--sun-700) 50%, var(--sun-500) 75%, var(--sun-100) 100%);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: "Inter", Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-weight: 400;
-      background: var(--black);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-    a { color: var(--sun-500); text-decoration: none; }
-    a:hover { color: var(--sun-100); }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 0.1rem 0.4rem;
-      font-size: 0.85em;
-      color: var(--sun-100);
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>λogos-web — start page</title>
+<meta name="description" content="logos-web start page: seu servidor logos está no ar. Configure rotas em routes.yml e crie seus endpoints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     λogos UI Kit v2.1 — a página inteira é a PRANCHA (cianotipo
+     quadriculado); cada seção é uma FOLHA DE PAPEL sobre ela.
+     ============================================================ */
+  :root {
+    --logos-cyan:   #0B2A50;
+    --logos-cyan-2: #123E75;
+    --logos-ink:    #0B1026;
+    --logos-paper:  #F8FAFC;
+    --logos-orange: #F97316;
+    --logos-trace:  #BFE0FF;
+    --logos-text:   #5B6478;
+    --logos-grid:   #8FBAE8;
 
-    /* nav sóbria estilo editorial */
-    header.nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      max-width: 1080px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 1.4rem 1.5rem;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      font-weight: 600;
-      font-size: 1.05rem;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-    .brand .lambda {
-      width: 30px; height: 30px;
-      display: grid; place-items: center;
-      border-radius: 6px;
-      background: var(--grad-sunset);
-      color: var(--black);
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-    nav.links { display: flex; gap: 1.6rem; font-size: 0.92rem; }
-    nav.links a { color: var(--muted); }
-    nav.links a:hover { color: var(--text); }
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
 
-    /* hero com gradiente atmosférico estilo pôr do sol */
-    main.hero {
-      flex: 1;
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 7vh 1.5rem 4rem;
-      position: relative;
-    }
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: -20% -30% auto -30%;
-      height: 70vh;
-      background:
-        radial-gradient(60% 55% at 70% 30%, rgba(255, 130, 5, 0.28) 0%, transparent 60%),
-        radial-gradient(50% 45% at 30% 45%, rgba(225, 5, 0, 0.18) 0%, transparent 65%),
-        radial-gradient(45% 40% at 55% 60%, rgba(255, 216, 0, 0.14) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: -1;
-    }
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.78rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--sun-500);
-      border: 1px solid rgba(255, 161, 16, 0.35);
-      border-radius: 4px;
-      padding: 0.35rem 0.7rem;
-      margin-bottom: 1.6rem;
-    }
-    h1 {
-      font-size: clamp(2.8rem, 8vw, 5.1rem);
-      font-weight: 400;
-      letter-spacing: -0.045em;
-      line-height: 1.02;
-      max-width: 15ch;
-      margin-bottom: 1.4rem;
-    }
-    h1 .grad {
-      background: var(--grad-sunset);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .lead {
-      color: var(--muted);
-      font-size: 1.12rem;
-      line-height: 1.6;
-      max-width: 34rem;
-      margin-bottom: 2.4rem;
-    }
-    .cta-row { display: flex; gap: 0.9rem; flex-wrap: wrap; }
-    .btn {
-      display: inline-block;
-      font-size: 0.95rem;
-      font-weight: 500;
-      padding: 0.8rem 1.5rem;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      letter-spacing: -0.01em;
-    }
-    .btn-primary {
-      background: var(--grad-sunset);
-      color: var(--black);
-      font-weight: 600;
-    }
-    .btn-primary:hover { filter: brightness(1.08); color: var(--black); }
-    .btn-ghost {
-      border-color: var(--line);
-      color: var(--text);
-      background: transparent;
-    }
-    .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.3); color: var(--sun-100); }
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
+  }
 
-    /* cards de próximos passos */
-    .steps {
-      max-width: 1080px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 0 1.5rem 5rem;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 1rem;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 1.5rem 1.4rem;
-      transition: border-color 0.15s ease, transform 0.15s ease;
-    }
-    .card:hover { border-color: rgba(255, 161, 16, 0.45); transform: translateY(-2px); }
-    .card .idx {
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: 0.8rem;
-      color: var(--sun-500);
-      margin-bottom: 0.7rem;
-    }
-    .card h2 {
-      font-size: 1.02rem;
-      font-weight: 500;
-      letter-spacing: -0.015em;
-      margin-bottom: 0.5rem;
-      color: var(--text);
-    }
-    .card p { font-size: 0.9rem; color: var(--muted); line-height: 1.55; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    /* assinatura Mistral: faixa gradiente sunset acima do footer */
-    .sunset-stripe {
-      height: 6px;
-      width: 100%;
-      background: var(--grad-sunset);
-    }
-    footer {
-      background: var(--black);
-      color: var(--muted);
-      font-size: 0.84rem;
-      padding: 1.6rem 1.5rem 2rem;
-    }
-    footer .inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    footer .brand { font-size: 0.9rem; }
-  </style>
+  html { background: var(--logos-cyan); }
+  body {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #EAF4FF;
+    min-height: 100vh;
+    position: relative;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(rgba(143, 186, 232, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(143, 186, 232, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    mask-image: radial-gradient(ellipse 120% 100% at 50% 40%, #000 45%, rgba(0,0,0,0.35) 80%, transparent 100%);
+    pointer-events: none;
+  }
+  body > * { position: relative; z-index: 1; }
+
+  h1, h2, h3, .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .tagline {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--logos-trace);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+
+  /* ---------- Folhas de papel sobre a prancha (full width) ---------- */
+  .sheet {
+    background: var(--logos-paper);
+    color: var(--logos-ink);
+    margin: var(--space-8) 0;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+    border-top: 1px solid rgba(191, 224, 255, 0.25);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.25);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.14);
+  }
+  .sheet .section-title { font-size: clamp(1.25rem, 2.5vw, 1.6rem); margin-bottom: var(--space-2); }
+  .sheet .section-desc { color: var(--logos-text); margin-bottom: var(--space-8); max-width: 62ch; }
+
+  .stage-dark {
+    background: var(--logos-cyan-2);
+    border-radius: var(--radius-md);
+    padding: var(--space-8);
+    color: #EAF4FF;
+    border: 1px solid rgba(191, 224, 255, 0.14);
+  }
+  .stage-dark .stage-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+    margin-bottom: var(--space-4);
+  }
+
+  /* ============================================================
+     HEADER (sobre a prancha)
+     ============================================================ */
+  .logos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-6) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-header .brand {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.4rem;
+    color: #EAF4FF;
+    text-decoration: none;
+  }
+  .logos-header .brand .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-nav { display: flex; gap: var(--space-6); list-style: none; }
+  .logos-nav a {
+    color: var(--logos-trace);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.15s;
+  }
+  .logos-nav a:hover { color: #FFFFFF; }
+  .logos-header .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+  }
+
+  /* ============================================================
+     HERO (sobre a prancha)
+     ============================================================ */
+  .logos-hero {
+    text-align: center;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-hero .wordmark-hero {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    color: #EAF4FF;
+  }
+  .logos-hero .wordmark-hero .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline { margin-top: var(--space-3); font-size: 1.05rem; }
+  .logos-hero .hero-actions { margin-top: var(--space-8); display: flex; gap: var(--space-4); justify-content: center; flex-wrap: wrap; }
+  .logos-hero .lead {
+    margin: var(--space-6) auto 0;
+    max-width: 56ch;
+    color: var(--logos-trace);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .logos-hero .lead code { color: #FFFFFF; }
+
+  /* ============================================================
+     BOTÕES
+     ============================================================ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: var(--space-2) var(--space-4);
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  .btn-primary-orange {
+    background: var(--logos-orange);
+    color: #FFFFFF;
+    border-color: transparent;
+  }
+  .btn-primary-orange:hover { background: #EA6A0F; }
+  .btn-primary-orange:active { background: #D95F0C; }
+  .btn-ghost-dark {
+    background: transparent;
+    color: var(--logos-trace);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .btn-ghost-dark:hover { background: rgba(191, 224, 255, 0.1); color: #FFFFFF; }
+  .btn-primary-light {
+    background: var(--logos-ink);
+    color: var(--logos-paper);
+    border-color: var(--logos-ink);
+  }
+  .btn-primary-light:hover { background: #1A2140; }
+  .btn-primary-light:active { background: #232C52; }
+  .btn-outline-light {
+    background: transparent;
+    color: var(--logos-ink);
+    border-color: rgba(11, 16, 38, 0.18);
+    box-shadow: none;
+  }
+  .btn-outline-light:hover { background: rgba(11, 16, 38, 0.05); }
+  .btn-sm { padding: var(--space-1) var(--space-3); font-size: 0.82rem; }
+
+  /* ============================================================
+     TABELAS
+     ============================================================ */
+  .logos-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .logos-table th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid rgba(11, 16, 38, 0.2);
+    color: var(--logos-text);
+    font-weight: 400;
+  }
+  .logos-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid rgba(11, 16, 38, 0.08);
+    color: var(--logos-ink);
+  }
+  .logos-table tr:last-child td { border-bottom: none; }
+  .logos-table tbody tr { transition: background 0.12s; }
+  .logos-table tbody tr:hover { background: rgba(11, 16, 38, 0.03); }
+  .logos-table code { color: var(--logos-text); }
+
+  /* ============================================================
+     PASSOS — uma linha por passo, ocupando a coluna da esquerda
+     ============================================================ */
+  .passos { list-style: none; counter-reset: passo; }
+  .passos li {
+    display: flex;
+    gap: var(--space-4);
+    align-items: baseline;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid rgba(11, 16, 38, 0.08);
+  }
+  .passos li:last-child { border-bottom: none; }
+  .passo-idx {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--logos-orange);
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+  .passo-titulo { color: var(--logos-ink); font-weight: 500; font-size: 0.95rem; }
+  .passo-desc { color: var(--logos-text); font-size: 0.85rem; }
+  .passo-desc code { color: var(--logos-ink); }
+
+  /* ============================================================
+     SPLIT — duas colunas dentro da folha: passos | recursos
+     ============================================================ */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+    margin-bottom: var(--space-8);
+  }
+  .split .section-title { font-size: clamp(1.15rem, 2vw, 1.4rem); }
+  .split .section-desc { margin-bottom: var(--space-6); }
+  .table-wrap {
+    max-width: 100%;
+    max-height: 380px;
+    overflow-y: auto;
+    border: 1px solid rgba(11, 16, 38, 0.1);
+    border-radius: var(--radius-md);
+  }
+  .table-wrap .logos-table { font-size: 0.85rem; }
+  .table-wrap .logos-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--logos-paper);
+    z-index: 1;
+  }
+  @media (max-width: 900px) {
+    .split { grid-template-columns: 1fr; }
+  }
+
+  /* ============================================================
+     TERMINAL
+     ============================================================ */
+  .terminal {
+    background: var(--logos-ink);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: #EAF4FF;
+    overflow: hidden;
+    border: 1px solid rgba(191, 224, 255, 0.12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+  .terminal .term-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid rgba(191, 224, 255, 0.1);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.5);
+  }
+  .terminal .term-bar .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgba(191, 224, 255, 0.4);
+  }
+  .terminal .term-body { padding: var(--space-4) var(--space-6); overflow-x: auto; }
+  .terminal .prompt { color: var(--logos-orange); font-style: italic; }
+  .terminal .cmd { color: var(--logos-trace); }
+
+  /* ============================================================
+     FOOTER (sobre a prancha)
+     ============================================================ */
+  .logos-footer {
+    text-align: center;
+    padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
+  }
+  .logos-footer .nota {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--logos-trace);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
 </head>
 <body>
 
-  <header class="nav">
-    <span class="brand"><span class="lambda">λ</span>logos-web</span>
-    <nav class="links">
-      <a href="#steps">Próximos passos</a>
-      <a href="https://github.com/logosophy" target="_blank" rel="noopener">GitHub</a>
-    </nav>
-  </header>
+<header class="logos-header">
+  <a href="#" class="brand"><span class="lambda">λ</span>ogos-web</a>
+  <nav>
+    <ul class="logos-nav">
+      <li><a href="#conteudo">Conteúdo</a></li>
+      <li><a href="https://github.com/logosophy" target="_blank" rel="noopener">GitHub</a></li>
+    </ul>
+  </nav>
+  <span class="meta">start page · v0.1.0</span>
+</header>
 
-  <main class="hero">
-    <span class="eyebrow">servidor no ar · modo debug</span>
-    <h1>The install worked. <span class="grad">Now build.</span></h1>
-    <p class="lead">
-      Esta página é a start page padrão do <strong>logos-web</strong> — prova de que o
-      servidor Starlette está respondendo via CDI. Declare rotas em
-      <code>routes.yml</code>, crie endpoints como recursos <code>web.controller.*</code>
-      e substitua esta home pela sua aplicação.
-    </p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="#steps">Começar</a>
-      <a class="btn btn-ghost" href="https://logosophy.github.io" target="_blank" rel="noopener">Documentação</a>
-    </div>
-  </main>
+<section class="logos-hero">
+  <h1 class="wordmark-hero"><span class="lambda">λ</span>ogos-web</h1>
+  <p class="tagline">servidor no ar · a instalação funcionou</p>
+  <p class="lead">
+    Esta é a start page padrão do <strong>logos-web</strong> — prova de que o servidor
+    está respondendo via CDI. Como o logos-web é um módulo, você não edita os arquivos
+    dele: crie seu próprio módulo, sobrescreva <code>web.controller.home</code> e esta
+    página some.
+  </p>
+  <div class="hero-actions">
+    <a href="#conteudo" class="btn btn-primary-orange">Começar</a>
+    <a href="https://logosophy.github.io" target="_blank" rel="noopener" class="btn btn-ghost-dark">Documentação</a>
+  </div>
+</section>
 
-  <section class="steps" id="steps">
-    <div class="card">
-      <div class="idx">01</div>
-      <h2>Declare rotas</h2>
-      <p>Edite <code>src/logos_web/routes.yml</code> com path, methods e endpoint no formato <code>recurso:método</code>.</p>
-    </div>
-    <div class="card">
-      <div class="idx">02</div>
-      <h2>Crie o controller</h2>
-      <p>Implemente o método no controller e registre como <code>web.controller.meu</code> no módulo via CDI.</p>
-    </div>
-    <div class="card">
-      <div class="idx">03</div>
-      <h2>Substitua a home</h2>
-      <p>A rota <code>home</code> em <code>/</code> aponta para <code>web.controller.home:index</code> — troque o template <code>@web:home.html</code>.</p>
-    </div>
-    <div class="card">
-      <div class="idx">04</div>
-      <h2>Produção</h2>
-      <p>Rode <code>logos server:run --host 0.0.0.0 --port 8000</code> ou aponte o ASGI <code>logos_web.asgi:app</code>.</p>
-    </div>
-  </section>
+<!-- ============ FOLHA ÚNICA: PASSOS + RECURSOS ============ -->
+<section class="sheet" id="conteudo">
+  <div class="split">
+    <div>
+      <h2 class="section-title">Próximos passos</h2>
+      <p class="section-desc">Quatro recursos para transformar esta start page na sua aplicação.</p>
 
-  <div class="sunset-stripe" aria-hidden="true"></div>
-
-  <footer>
-    <div class="inner">
-      <span class="brand"><span class="lambda">λ</span>logos-web 0.1.0</span>
-      <span>start page servida por <code>web.controller.home:index</code></span>
+      <ol class="passos">
+        <li>
+          <span class="passo-idx">01</span>
+          <div><span class="passo-titulo">Crie seu módulo</span><br>
+          <span class="passo-desc">depois do <code>WebModule</code>, com <code>LOGOS_APP_URL=seu_pacote.main:app</code></span></div>
+        </li>
+        <li>
+          <span class="passo-idx">02</span>
+          <div><span class="passo-titulo">Sobrescreva a home</span><br>
+          <span class="passo-desc">registre <code>web.controller.home</code> no seu módulo — a rota <code>/</code> já aponta para ele</span></div>
+        </li>
+        <li>
+          <span class="passo-idx">03</span>
+          <div><span class="passo-titulo">Adicione rotas</span><br>
+          <span class="passo-desc">seu próprio <code>web.router_register</code> + <code>routes.yml</code> no formato <code>recurso:método</code></span></div>
+        </li>
+        <li>
+          <span class="passo-idx">04</span>
+          <div><span class="passo-titulo">Produção</span><br>
+          <span class="passo-desc"><code>LOGOS_APP_URL=... logos server:run --host 0.0.0.0 --port 8000</code></span></div>
+        </li>
+      </ol>
     </div>
-  </footer>
+
+    <div>
+      <h2 class="section-title">Recursos registrados</h2>
+      <p class="section-desc">O que está vivo no container CDI desta aplicação.</p>
+
+      <div class="table-wrap">
+        <table class="logos-table">
+          <thead>
+            <tr><th>Recurso</th><th>Registrado como</th></tr>
+          </thead>
+          <tbody>
+            {% for r in resources %}
+            <tr><td><code>{{ r.name }}</code></td><td>{{ r.kind }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="term-bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span style="margin-left:var(--space-2);">logos-cli · terminal</span>
+    </div>
+    <div class="term-body">
+      <span class="prompt">λ</span> <span class="cmd">logos server:run --host 0.0.0.0 --port 8000</span><br>
+      <span style="color:#5B6478;">→ Application descoberta · rotas carregadas de routes.yml</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER sobre a prancha ============ -->
+<footer class="logos-footer">
+  <p class="nota">λogos-web 0.1.0 · start page servida por web.controller.home:index</p>
+</footer>
 
 </body>
 </html>

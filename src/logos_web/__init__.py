@@ -9,14 +9,15 @@ from typing import List
 
 class WebModule(AbstractModule):
 
-    def __init__(self, middlewares: List[str] = None):
+    def __init__(self, middlewares: List[str] = None, debug: bool = False):
         super().__init__()
         self.middlewares = middlewares or []
+        self.debug = debug
 
     def define_context(self, context: AbstractContext) -> AbstractContext:
         return context.nested(Container({
             'starlette_instance': Singleton('starlette.applications.Starlette', {
-                'debug': True
+                'debug': self.debug
             }),
             'cli.command:server:run': Service('logos_web.commands.ServerRunCommand', {
                 "main_module": Reference('application')
@@ -28,10 +29,16 @@ class WebModule(AbstractModule):
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }),
             'web.templating': Singleton('logos_web.template.Jinja2Templating', {
-                'loader': Reference('web.template_loader')
+                'loader': Reference('web.template_loader'),
+                'debug': self.debug
             }),
             'web.middleware_resolver': Singleton('logos_web.middleware.MiddlewareResolver', {
                 'middlewares': self.middlewares
+            }),
+            'web.middleware.exception': Singleton('logos_web.middleware.ExceptionHandlerMiddleware', {
+                'nested': NextMiddlewareReference(),
+                'debug': self.debug,
+                'page': Reference('web.controller.page')
             }),
             'web.middleware.logging': Singleton('logos_web.middleware.LoggingMiddleware', {
                 'nested': NextMiddlewareReference()
@@ -50,7 +57,10 @@ class WebModule(AbstractModule):
                 'router': Reference('web.router')
             }),
             'web.server': Singleton(Method('web.server_factory', 'create'), {}),
-            'web.controller.home': Service('logos_web.controller.HomeController', {
-                'templating': Reference('web.templating')
-            })
+            'web.controller.page': Service('logos_web.controller.PageController', {
+                'templating': Reference('web.templating'),
+                'context': CurrentContext()
+            }),
+            'web.controller.hello': Service('logos_web.controller.HelloController', {}),
+            'web.controller.boom': Service('logos_web.controller.BoomController', {})
         }))

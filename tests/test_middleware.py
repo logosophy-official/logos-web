@@ -35,7 +35,7 @@ def test_no_middleware_returns_home_html():
     response = client.get('/')
     assert response.status_code == 200
     assert response.headers['content-type'].startswith('text/html')
-    assert '<title>logos' in response.text
+    assert '<title>λogos' in response.text
 
 
 def test_logging_middleware_wraps_endpoint(capsys):
@@ -44,7 +44,7 @@ def test_logging_middleware_wraps_endpoint(capsys):
     client = TestClient(server)
     response = client.get('/')
     assert response.status_code == 200
-    assert '<title>logos' in response.text
+    assert '<title>λogos' in response.text
     captured = capsys.readouterr()
     assert '[logos-web] GET /' in captured.out
 
@@ -75,7 +75,7 @@ def test_two_middlewares_chain_in_order(capsys):
     client = TestClient(server)
     response = client.get('/')
     assert response.status_code == 200
-    assert '<title>logos' in response.text
+    assert '<title>λogos' in response.text
     assert response.headers['X-Middleware'] == 'header'
     captured = capsys.readouterr()
     assert '[logos-web] GET /' in captured.out
@@ -91,4 +91,4 @@ def test_middleware_resolver_is_per_request():
     assert r1.status_code == 200
     assert r2.status_code == 200
     assert r1.text == r2.text
-    assert '<title>logos' in r1.text
+    assert '<title>λogos' in r1.text

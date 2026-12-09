@@ -2,4 +2,12 @@ routes:
   home:
     path: /
     methods: [GET]
-    endpoint: web.controller.home:index
+    endpoint: web.controller.page:home
+  hello:
+    path: /api/v1/hello
+    methods: [GET]
+    endpoint: web.controller.hello:hello
+  boom:
+    path: /api/v1/boom
+    methods: [GET, POST]
+    endpoint: web.controller.boom:boom

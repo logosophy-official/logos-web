@@ -7,9 +7,11 @@ app = Application(
     modules=[
         CLIModule(),
         WebModule(
+            debug=True,
             middlewares=[
+                "web.middleware.exception",
                 "web.middleware.logging",
-            ]
+            ],
         ),
     ]
 )
