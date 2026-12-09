@@ -1,7 +1,7 @@
 from threading import Lock
 from typing import Any, Mapping
 
-from jinja2 import DictLoader, select_autoescape
+from jinja2 import DictLoader, StrictUndefined, select_autoescape
 from jinja2.sandbox import SandboxedEnvironment
 
 from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating, AbstractTemplateModule
@@ -31,6 +31,7 @@ class Jinja2Templating(AbstractTemplating):
             loader=DictLoader(templates),
             enable_async=True,
             autoescape=select_autoescape(default_for_string=True, default=True),
+            undefined=StrictUndefined,
         )
         env.globals['modules'] = FrozenNamespace(self.make_globals())
         return env

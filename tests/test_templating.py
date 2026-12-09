@@ -242,6 +242,13 @@ def test_debug_templating_wires_validation_into_functions():
     assert greet('mundo') == 'ola mundo'
 
 
+def test_strict_undefined_raises_on_missing_variable():
+    templating = make_stub_templating()
+    templating.loader.cache['typo.html'] = '{{ nome }}'
+    with pytest.raises(__import__('jinja2').UndefinedError):
+        __import__('asyncio').run(templating.render('typo.html', {}))
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):
