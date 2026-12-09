@@ -23,20 +23,16 @@ class DirectoryTemplateLoader(AbstractTemplateLoader):
         super().__init__()
         self.path = Path(path) if isinstance(path, str) else path
         self.cache = None
-        self.lock = Lock()
 
     async def load(self) -> Mapping[str, str]:
         if self.cache is None:
-            with self.lock:
-                if self.cache is None:
-                    templates: dict[str, str] = {}
-                    if not self.path.is_dir():
-                        return templates
-                    for file in sorted(self.path.rglob('*')):
-                        if file.is_file():
-                            relative = file.relative_to(self.path).as_posix()
-                            templates[relative] = file.read_text(encoding='utf-8')
-                    self.cache = templates
+            templates: dict[str, str] = {}
+            if self.path.is_dir():
+                for file in sorted(self.path.rglob('*')):
+                    if file.is_file():
+                        relative = file.relative_to(self.path).as_posix()
+                        templates[relative] = file.read_text(encoding='utf-8')
+            self.cache = templates
         return self.cache
 
 
@@ -63,6 +59,7 @@ class Jinja2Templating(AbstractTemplating):
         self.loader = loader
         self.modules = modules or {}
         self.env: Environment | None = None
+        self.lock = Lock()
 
     async def create_environment(self) -> Environment:
         templates = await self.loader.load()
@@ -75,5 +72,7 @@ class Jinja2Templating(AbstractTemplating):
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if self.env is None:
-            self.env = await self.create_environment()
+            with self.lock:
+                if self.env is None:
+                    self.env = await self.create_environment()
         return await self.env.get_template(path).render_async(context)
