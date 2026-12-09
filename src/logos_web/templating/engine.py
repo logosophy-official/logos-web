@@ -34,6 +34,8 @@ class Jinja2Templating(AbstractTemplating):
             undefined=StrictUndefined,
         )
         env.globals['modules'] = FrozenNamespace(self.make_globals())
+        for unsafe_filter in ('safe', 'xmlattr', 'urlize'):
+            del env.filters[unsafe_filter]
         return env
 
     def make_globals(self) -> Mapping[str, Any]:

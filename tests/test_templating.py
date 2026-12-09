@@ -249,6 +249,24 @@ def test_strict_undefined_raises_on_missing_variable():
         __import__('asyncio').run(templating.render('typo.html', {}))
 
 
+def test_unsafe_filters_are_removed():
+    templating = make_stub_templating()
+    templating.loader.cache['inj.html'] = '{{ user | safe }}'
+    with pytest.raises(Exception):
+        __import__('asyncio').run(templating.render('inj.html', {'user': '<script>'}))
+    __import__('asyncio').run(templating.render('plain.html', {}))
+    for removed in ('safe', 'xmlattr', 'urlize'):
+        assert removed not in templating.env.filters
+
+
+def test_user_template_cannot_inject_html():
+    templating = make_stub_templating()
+    templating.loader.cache['user.html'] = '{{ user }} {{ user | upper }} {{ user | replace("x", "y") }}'
+    html = __import__('asyncio').run(templating.render('user.html', {'user': '<script>alert(1)</script>'}))
+    assert '<script>alert(1)</script>' not in html
+    assert '&lt;script&gt;' in html
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):

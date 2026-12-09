@@ -258,7 +258,7 @@
       <span style="margin-left:var(--space-2);">traceback · {{ error_type }}</span>
     </div>
     <div class="term-body">{% for line in traceback_lines %}{% if line.kind == 'frame' and line.file %}<span class="tb-line tb-frame">  <span class="tb-in">File</span> <span class="tb-file">"{{ line.file }}"</span>, <span class="tb-in">line</span> <span class="tb-line-no">{{ line.line }}</span>, <span class="tb-in">in</span> <span class="tb-fn">{{ line.func }}</span></span>
-{% else %}<span class="tb-line tb-{{ line.kind }}">{{ line.raw | safe }}</span>
+{% else %}<span class="tb-line tb-{{ line.kind }}">{{ line.raw }}</span>
 {% endif %}{% endfor %}</div>
   </div>
 </section>

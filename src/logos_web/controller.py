@@ -1,4 +1,3 @@
-import html
 import json
 import re
 import traceback
@@ -40,7 +39,7 @@ class PageController:
     async def error(self, request: Request, error: Exception) -> HTMLResponse:
         context = {
             'error_type': type(error).__name__,
-            'error_message': html.escape(str(error)),
+            'error_message': str(error),
             'traceback_lines': self._parse_traceback(error),
             'method': request.method if request is not None else '',
             'path': request.url.path if request is not None else '',
@@ -57,18 +56,18 @@ class PageController:
                 if frame:
                     lines.append({
                         'kind': 'frame',
-                        'file': html.escape(frame.group('file')),
+                        'file': frame.group('file'),
                         'line': frame.group('line'),
-                        'func': html.escape(frame.group('func')),
+                        'func': frame.group('func'),
                     })
                 elif line.lstrip().startswith('File "'):
-                    lines.append({'kind': 'frame', 'raw': html.escape(line)})
+                    lines.append({'kind': 'frame', 'raw': line})
                 elif line.startswith('Traceback'):
-                    lines.append({'kind': 'head', 'raw': html.escape(line)})
+                    lines.append({'kind': 'head', 'raw': line})
                 elif line.startswith((' ', '\t')):
-                    lines.append({'kind': 'code', 'raw': html.escape(line)})
+                    lines.append({'kind': 'code', 'raw': line})
                 else:
-                    lines.append({'kind': 'exc', 'raw': html.escape(line)})
+                    lines.append({'kind': 'exc', 'raw': line})
         return lines
 
     async def _request_body(self, request: Request) -> dict[str, Any]:
@@ -84,14 +83,14 @@ class PageController:
             try:
                 data = json.loads(raw)
             except ValueError:
-                return {'body_kind': 'raw', 'body_fields': [{'name': '(json inválido)', 'value': html.escape(raw.decode('utf-8', 'replace'))}], 'content_type': content_type}
+                return {'body_kind': 'raw', 'body_fields': [{'name': '(json inválido)', 'value': raw.decode('utf-8', 'replace')}], 'content_type': content_type}
             if isinstance(data, dict):
-                fields = [{'name': html.escape(str(k)), 'value': html.escape(json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v)} for k, v in data.items()]
+                fields = [{'name': str(k), 'value': json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v} for k, v in data.items()]
             else:
-                fields = [{'name': '(json)', 'value': html.escape(json.dumps(data, ensure_ascii=False))}]
+                fields = [{'name': '(json)', 'value': json.dumps(data, ensure_ascii=False)}]
             return {'body_kind': 'json', 'body_fields': fields, 'content_type': content_type}
         if 'application/x-www-form-urlencoded' in content_type or 'multipart/form-data' in content_type:
             form = await request.form()
-            fields = [{'name': html.escape(str(k)), 'value': html.escape(str(v))} for k, v in form.multi_items()]
+            fields = [{'name': str(k), 'value': str(v)} for k, v in form.multi_items()]
             return {'body_kind': 'form', 'body_fields': fields, 'content_type': content_type}
-        return {'body_kind': 'raw', 'body_fields': [{'name': '(body)', 'value': html.escape(raw.decode('utf-8', 'replace'))}], 'content_type': content_type}
+        return {'body_kind': 'raw', 'body_fields': [{'name': '(body)', 'value': raw.decode('utf-8', 'replace')}], 'content_type': content_type}
