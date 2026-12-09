@@ -267,6 +267,20 @@ def test_user_template_cannot_inject_html():
     assert '&lt;script&gt;' in html
 
 
+def test_safe_range_limits_iterations():
+    from logos_web.templating.engine import safe_range
+    assert list(safe_range(3)) == [0, 1, 2]
+    with pytest.raises(ValueError, match='limite'):
+        safe_range(10_001)
+
+
+def test_template_cannot_loop_huge_range():
+    templating = make_stub_templating()
+    templating.loader.cache['loop.html'] = '{% for i in range(999999999) %}{{ i }}{% endfor %}'
+    with pytest.raises(ValueError, match='limite'):
+        __import__('asyncio').run(templating.render('loop.html', {}))
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):

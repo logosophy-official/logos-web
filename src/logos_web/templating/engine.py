@@ -9,6 +9,17 @@ from logos_web.templating.frozen import FrozenFunction, FrozenNamespace
 from logos_web.templating.validation import validate_context
 
 
+MAX_RANGE = 10_000
+
+
+def safe_range(*args: int) -> range:
+    """``range`` com teto de iterações: laço gigante de template falha cedo."""
+    bounded = range(*args)
+    if len(bounded) > MAX_RANGE:
+        raise ValueError(f'range acima do limite de {MAX_RANGE} iterações')
+    return bounded
+
+
 class Jinja2Templating(AbstractTemplating):
     """Renderiza templates com sandbox, autoescape e globals ``modules`` congelados.
 
@@ -34,6 +45,7 @@ class Jinja2Templating(AbstractTemplating):
             undefined=StrictUndefined,
         )
         env.globals['modules'] = FrozenNamespace(self.make_globals())
+        env.globals['range'] = safe_range
         for unsafe_filter in ('safe', 'xmlattr', 'urlize'):
             del env.filters[unsafe_filter]
         return env
