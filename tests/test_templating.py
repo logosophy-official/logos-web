@@ -116,6 +116,27 @@ def test_template_functions_are_read_only():
         del greet.atributo
 
 
+def test_sandbox_blocks_dunder_traversal():
+    templating = make_stub_templating()
+    templating.loader.cache['traversal.html'] = '{{ modules.stub.greet.__class__.__call__.__func__.__globals__ }}'
+    with pytest.raises(Exception):
+        __import__('asyncio').run(templating.render('traversal.html', {}))
+
+
+def test_sandbox_blocks_attribute_assignment():
+    templating = make_stub_templating()
+    templating.loader.cache['assign.html'] = '{% set modules.stub.greet = 1 %}'
+    with pytest.raises(Exception):
+        __import__('asyncio').run(templating.render('assign.html', {}))
+
+
+def test_sandbox_environment_is_used():
+    from jinja2.sandbox import SandboxedEnvironment
+    templating = make_stub_templating()
+    __import__('asyncio').run(templating.render('plain.html', {}))
+    assert isinstance(templating.env, SandboxedEnvironment)
+
+
 def test_render_rejects_modules_in_context():
     templating = make_stub_templating()
     with pytest.raises(ValueError, match="modules"):
