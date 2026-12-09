@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from typing import Callable, Mapping
+
 from starlette.routing import Router
 from starlette.responses import Response, HTMLResponse
 from starlette.requests import Request
@@ -32,6 +34,18 @@ class AbstractEndpoint(ABC):
 
     @abstractmethod
     async def handle(self, context: AbstractContext, request: Request) -> Response: ...
+
+
+class AbstractTemplateModule(ABC):
+    """Módulo de funções de template: expõe um objeto global no Jinja2.
+
+    Cada implementação é registrada como ``web.template_module:<nome>``;
+    o ``define_functions`` lista explicitamente o que vira global, então
+    ``{{ <nome>.<função>() }}`` fica disponível nos templates.
+    """
+
+    @abstractmethod
+    def define_functions(self) -> Mapping[str, Callable]: ...
 
 
 class AbstractTemplateLoader(ABC):

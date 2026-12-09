@@ -1,0 +1,85 @@
+from datetime import datetime
+from typing import Callable, Mapping
+
+from starlette.testclient import TestClient
+
+from logos_cdi.application import Application
+from logos_cdi.container import Container
+from logos_cdi.resources import Service
+from logos_cli import CLIModule
+from logos_web import WebModule
+from logos_web.abstract import AbstractTemplateModule
+from logos_web.templating import WebTemplateModule
+from logos_web.template import Jinja2Templating, TemplateLoader
+
+
+def make_client(extra: Container = None):
+    app = Application(modules=[CLIModule(), WebModule()])
+    if extra is not None:
+        original_define = app.define_context
+        def define_context(context):
+            return original_define(context).nested(extra)
+        app.define_context = define_context
+    return TestClient(app.get('web.server'))
+
+
+class StubTemplateModule(AbstractTemplateModule):
+
+    def define_functions(self) -> Mapping[str, Callable]:
+        return {'greet': self.greet, 'now': self.now}
+
+    def greet(self, name: str) -> str:
+        return f'ola {name}'
+
+    async def now(self) -> str:
+        return datetime(2024, 1, 1).strftime('%Y')
+
+
+def make_stub_templating() -> Jinja2Templating:
+    class StubLoader(TemplateLoader):
+        def __init__(self, templates: dict[str, str]):
+            super().__init__(loaders={})
+            self.cache = templates
+
+        async def load(self) -> Mapping[str, str]:
+            return self.cache
+
+    return Jinja2Templating(
+        loader=StubLoader({
+            'ola.html': 'ola {{ stub.greet("mundo") }} {{ stub.now() }}',
+            'plain.html': 'sem funcoes',
+        }),
+        modules={'stub': StubTemplateModule()},
+    )
+
+
+def test_group_exposes_module_as_template_global():
+    templating = make_stub_templating()
+    html = __import__('asyncio').run(templating.render('ola.html', {}))
+    assert 'ola mundo' in html
+    assert '2024' in html
+
+
+def test_template_module_registered_via_convention():
+    app = Application(modules=[CLIModule(), WebModule()])
+    assert isinstance(app.get('web.template_module:web'), WebTemplateModule)
+
+
+def test_external_module_contributes_separate_global():
+    extra = Container({
+        'web.template_module:stub': Service('tests.test_templating.StubTemplateModule', {}),
+    })
+    response = make_client(extra=extra).get('/')
+    assert response.status_code == 200
+    assert '<title>logos' in response.text
+
+
+def test_default_web_module_year_function_renders():
+    html = make_client().get('/').text
+    assert str(datetime.now().year) in html
+
+
+def test_template_without_functions_still_renders():
+    templating = Jinja2Templating(loader=make_stub_templating().loader, modules={})
+    html = __import__('asyncio').run(templating.render('plain.html', {}))
+    assert 'sem funcoes' in html

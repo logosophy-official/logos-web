@@ -28,8 +28,10 @@ class WebModule(AbstractModule):
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }),
             'web.templating': Singleton('logos_web.template.Jinja2Templating', {
-                'loader': Reference('web.template_loader')
+                'loader': Reference('web.template_loader'),
+                'modules': Group(r'^web\.template_module\:(?P<name>.+)$')
             }),
+            'web.template_module:web': Service('logos_web.templating.WebTemplateModule', {}),
             'web.middleware_resolver': Singleton('logos_web.middleware.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }),

@@ -1,7 +1,9 @@
 from pathlib import Path
-from typing import Mapping, Any
+from types import SimpleNamespace
+from typing import Callable, Mapping, Any
 from threading import Lock
-from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating
+
+from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating, AbstractTemplateModule
 from jinja2 import DictLoader, Environment
 
 
@@ -56,14 +58,17 @@ class TemplateLoader(AbstractTemplateLoader):
 
 class Jinja2Templating(AbstractTemplating):
 
-    def __init__(self, loader: AbstractTemplateLoader):
+    def __init__(self, loader: AbstractTemplateLoader, modules: Mapping[str, AbstractTemplateModule] = None):
         super().__init__()
         self.loader = loader
+        self.modules = modules or {}
         self.env: Environment | None = None
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if self.env is None:
             templates = await self.loader.load()
             self.env = Environment(loader=DictLoader(templates), enable_async=True)
+            for name, module in self.modules.items():
+                self.env.globals[name] = SimpleNamespace(**module.define_functions())
         template = self.env.get_template(path)
         return await template.render_async(context)
