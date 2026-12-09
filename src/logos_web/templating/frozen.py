@@ -1,6 +1,16 @@
+import inspect
 from typing import Any, Callable, Mapping
 
 from logos_web.templating.validation import validate_value
+
+
+def _validated_await(coro) -> Any:
+    """Aguarda a coroutine e valida o resultado com a regra de tipos básicos."""
+    async def wrapper():
+        value = await coro
+        validate_value(value, 'retorno')
+        return value
+    return wrapper()
 
 
 class FrozenNamespace:
@@ -65,6 +75,8 @@ class FrozenFunction:
                 validate_value(value, f'kwargs[{key}]')
         result = object.__getattribute__(self, '_func')(*args, **kwargs)
         if debug:
+            if inspect.iscoroutine(result):
+                return _validated_await(result)
             validate_value(result, 'retorno')
         return result
 

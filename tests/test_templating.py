@@ -210,6 +210,20 @@ def test_frozen_function_validates_return_in_debug():
         fn()
 
 
+def test_frozen_function_async_return_validated_after_await():
+    from logos_web.templating.frozen import FrozenFunction
+
+    async def now():
+        return '2024'
+
+    async def bad():
+        return object()
+
+    assert __import__('asyncio').run(FrozenFunction(now, debug=True)()) == '2024'
+    with pytest.raises(ValueError, match='retorno'):
+        __import__('asyncio').run(FrozenFunction(bad, debug=True)())
+
+
 def test_frozen_function_skips_validation_without_debug():
     from logos_web.templating.frozen import FrozenFunction
     fn = FrozenFunction(lambda x: x, debug=False)
