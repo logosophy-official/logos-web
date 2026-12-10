@@ -48,6 +48,20 @@ class AbstractTemplateModule(ABC):
     def define_functions(self) -> Mapping[str, Callable]: ...
 
 
+class AbstractEventSubscriber(ABC):
+    """Subscriber de eventos: declara quais eventos escuta e com qual handler.
+
+    Cada implementação é registrada como ``web.event_subscriber:<nome>``; o
+    ``define_listeners`` retorna o mapping ``evento -> handler`` (handlers
+    ``async`` recebendo um ``Event``), no mesmo espírito do
+    ``AbstractTemplateModule.define_functions``. Cada evento aceita um único
+    handler — duplicidade entre subscribers é erro no boot.
+    """
+
+    @abstractmethod
+    def define_listeners(self) -> Mapping[str, Callable]: ...
+
+
 class AbstractTemplateLoader(ABC):
 
     @abstractmethod

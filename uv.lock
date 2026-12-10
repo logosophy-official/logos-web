@@ -172,10 +172,10 @@ wheels = [
 
 [[package]]
 name = "logos-cdi"
-version = "0.6.0"
+version = "0.8.0"
 source = { registry = "https://pypi.fury.io/logosophy/" }
 wheels = [
-    { url = "https://pypi.fury.io/logosophy/-/ver_uN6F2/logos_cdi-0.6.0-py3-none-any.whl", hash = "sha256:b9e9f466ba2dc8c18d5c6a467871a681db68423a46160648d35fb8b85d67f91c" },
+    { url = "https://pypi.fury.io/logosophy/-/ver_2j0L6q/logos_cdi-0.8.0-py3-none-any.whl", hash = "sha256:f980d89d80ca5df491d2865cb8b31b48169777c1d8989a42f716b0ee6c7cd3df" },
 ]
 
 [[package]]
@@ -215,7 +215,7 @@ dev = [
 requires-dist = [
     { name = "httptools", specifier = ">=0.6.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "logos-cdi", specifier = ">=0.6.0", index = "https://pypi.fury.io/logosophy/" },
+    { name = "logos-cdi", specifier = ">=0.8.0", index = "https://pypi.fury.io/logosophy/" },
     { name = "logos-cli", specifier = ">=0.3.0", index = "https://pypi.fury.io/logosophy/" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "pyyaml", specifier = ">=6.0" },
