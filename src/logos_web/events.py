@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping, Optional
 
 from logos_web.abstract import AbstractEventSubscriber
 
@@ -13,23 +13,24 @@ class Event:
 
 
 class EventDispatcher:
-    """Publica eventos para o handler declarado por cada subscriber.
+    """Publica eventos para os handlers declarados, encadeando contextos.
 
-    Monta o registro ``evento -> handler`` a partir dos subscribers (um
-    handler por evento); evento sem handler é no-op e evento com dois
-    handlers declarados é ``ValueError`` na instanciação — falha no boot,
-    com o nome do subscriber culpado.
+    Cada nível do CDI registra o seu dispatcher com os subscribers locais
+    e delega ao dispatcher do contexto pai. O ``publish`` executa os
+    handlers locais primeiro (ordem alfabética por subscriber, nunca a
+    ordem de registro dos módulos) e então propaga ao pai.
     """
 
-    def __init__(self, subscribers: Mapping[str, AbstractEventSubscriber]):
-        self._handlers: dict[str, Any] = {}
-        for name, subscriber in subscribers.items():
+    def __init__(self, subscribers: Mapping[str, AbstractEventSubscriber] = None,
+                 parent: Optional['EventDispatcher'] = None):
+        self._local: dict[str, list[Callable]] = {}
+        for name, subscriber in sorted((subscribers or {}).items()):
             for event_name, handler in subscriber.define_listeners().items():
-                if event_name in self._handlers:
-                    raise ValueError(f"evento '{event_name}' já tem handler (subscriber '{name}')")
-                self._handlers[event_name] = handler
+                self._local.setdefault(event_name, []).append(handler)
+        self._parent = parent
 
     async def publish(self, event: Event) -> None:
-        handler = self._handlers.get(event.name)
-        if handler is not None:
+        for handler in self._local.get(event.name, []):
             await handler(event)
+        if self._parent is not None:
+            await self._parent.publish(event)

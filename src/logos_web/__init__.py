@@ -2,7 +2,7 @@ from logos_cdi.references import Reference, Decorated, CurrentContext, Method, C
 from logos_cdi.abstract import AbstractContext
 from logos_cdi.application import AbstractModule
 from logos_cdi.container import Container
-from logos_cdi.resources import ContextSingleton, Service, Singleton
+from logos_cdi.resources import Service, Singleton
 from logos_web.reference import NextMiddlewareReference
 from typing import List
 
@@ -17,7 +17,8 @@ class WebModule(AbstractModule):
     def define_context(self, context: AbstractContext) -> AbstractContext:
         return context.nested(Container({
             'starlette_instance': Singleton('starlette.applications.Starlette', {
-                'debug': self.debug
+                'debug': self.debug,
+                'lifespan': Reference('web.lifespan')
             }),
             'cli.command:server:run': Service('logos_web.commands.ServerRunCommand', {
                 "main_module": Reference('application')
@@ -25,10 +26,17 @@ class WebModule(AbstractModule):
             'web.template_loader:web': Singleton('logos_web.templating.loaders.DirectoryTemplateLoader', {
                 'path': self.dirname / 'templates'
             }),
-            'web.template_loader': ContextSingleton('logos_web.templating.loaders.TemplateLoader', {
+            'web.template_loader': Singleton('logos_web.templating.loaders.TemplateLoader', {
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }),
-            'web.templating': ContextSingleton('logos_web.templating.engine.Jinja2Templating', {
+            'web.events': Service('logos_web.events.EventDispatcher', {
+                'subscribers': Group(r'^web\.event_subscriber\:(?P<name>.+)$'),
+                'parent': Decorated(context)
+            }),
+            'web.lifespan': Service('logos_web.lifespan.ServerLifespan', {
+                'events': Reference('web.events')
+            }),
+            'web.templating': Singleton('logos_web.templating.engine.Jinja2Templating', {
                 'loader': Reference('web.template_loader'),
                 'modules': Group(r'^web\.template_module\:(?P<name>.+)$'),
                 'debug': self.debug
