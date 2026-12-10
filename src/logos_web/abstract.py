@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from typing import Callable, Mapping
+
 from starlette.routing import Router
 from starlette.responses import Response, HTMLResponse
 from starlette.requests import Request
@@ -32,6 +34,32 @@ class AbstractEndpoint(ABC):
 
     @abstractmethod
     async def handle(self, context: AbstractContext, request: Request) -> Response: ...
+
+
+class AbstractTemplateModule(ABC):
+    """Módulo de funções de template: expõe um objeto global no Jinja2.
+
+    Cada implementação é registrada como ``web.template_module:<nome>``;
+    o ``define_functions`` lista explicitamente o que vira global, então
+    ``{{ <nome>.<função>() }}`` fica disponível nos templates.
+    """
+
+    @abstractmethod
+    def define_functions(self) -> Mapping[str, Callable]: ...
+
+
+class AbstractEventSubscriber(ABC):
+    """Subscriber de eventos: declara quais eventos escuta e com qual handler.
+
+    Cada implementação é registrada como ``web.event_subscriber:<nome>``; o
+    ``define_listeners`` retorna o mapping ``evento -> handler`` (handlers
+    ``async`` recebendo um ``Event``), no mesmo espírito do
+    ``AbstractTemplateModule.define_functions``. Cada evento aceita um único
+    handler — duplicidade entre subscribers é erro no boot.
+    """
+
+    @abstractmethod
+    def define_listeners(self) -> Mapping[str, Callable]: ...
 
 
 class AbstractTemplateLoader(ABC):
