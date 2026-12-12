@@ -1,7 +1,9 @@
 from pathlib import Path
-from typing import Mapping, Any
+from datetime import datetime
+from types import SimpleNamespace
+from typing import Any, Mapping
 from threading import Lock
-from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating
+from logos_web.abstract import AbstractTemplateLoader, AbstractTemplating, AbstractTemplateModule
 from jinja2 import DictLoader, Environment
 
 
@@ -55,15 +57,38 @@ class TemplateLoader(AbstractTemplateLoader):
 
 
 class Jinja2Templating(AbstractTemplating):
+    """Renderiza templates Jinja2 e expõe módulos de funções como ``modules``.
 
-    def __init__(self, loader: AbstractTemplateLoader):
+    Cada ``web.template_module:<nome>`` vira um global ``modules.<nome>`` com
+    as funções declaradas em ``define_functions``.
+    """
+
+    def __init__(self, loader: AbstractTemplateLoader, modules: Mapping[str, AbstractTemplateModule] = None):
         super().__init__()
         self.loader = loader
+        self.modules = modules or {}
         self.env: Environment | None = None
 
     async def render(self, path: str, context: Mapping[str, Any]) -> str:
         if self.env is None:
             templates = await self.loader.load()
-            self.env = Environment(loader=DictLoader(templates), enable_async=True)
+            env = Environment(loader=DictLoader(templates), enable_async=True)
+            env.globals['modules'] = SimpleNamespace(**{
+                name: SimpleNamespace(**dict(module.define_functions()))
+                for name, module in self.modules.items()
+            })
+            self.env = env
         template = self.env.get_template(path)
         return await template.render_async(context)
+
+
+class WebTemplateModule(AbstractTemplateModule):
+    """Funções de template do próprio logos-web: ``{{ modules.web.year() }}``."""
+
+    def define_functions(self) -> Mapping[str, Any]:
+        return {
+            'year': self.year,
+        }
+
+    def year(self) -> int:
+        return datetime.now().year
