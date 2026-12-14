@@ -47,7 +47,7 @@ class WebModule(AbstractModule):
             .add_singleton('web.middleware.logging', 'logos_web.middleware.LoggingMiddleware', {
                 'nested': NextMiddlewareReference()
             }) \
-            .add_singleton('web.middleware.exception', 'logos_web.middleware.ExceptionMiddleware', {
+            .add_service('web.middleware.exception', 'logos_web.middleware.ExceptionMiddleware', {
                 'nested': NextMiddlewareReference(),
                 'templating': Reference('web.templating'),
                 'debug': self.debug

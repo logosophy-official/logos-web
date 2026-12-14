@@ -8,6 +8,7 @@ app = Application(
         WebModule(
             debug=True,
             middlewares=[
+                "web.middleware.exception",
                 "web.middleware.logging",
             ]
         ),
