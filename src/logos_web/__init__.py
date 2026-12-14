@@ -1,7 +1,9 @@
-from logos_cdi.references import Reference, Decorated, CurrentContext, Group
+from logos_cdi.references import Reference, Decorated, CurrentContext, Method, Group
 from logos_cdi.abstract import AbstractContext
 from logos_cdi.application import AbstractModule
 from logos_cdi.builder import ContextBuilder
+from logos_cdi.resources import Singleton
+from logos_web.reference import NextMiddlewareReference
 from typing import List
 
 
@@ -13,14 +15,7 @@ class WebModule(AbstractModule):
         self.debug = debug
 
     def define_context(self, context: AbstractContext) -> AbstractContext:
-        builder = self._base_resources(context)
-        builder = self._middleware_resources(builder)
-        if self.debug:
-            builder = self._debug_resources(context, builder)
-        return builder.build()
-
-    def _base_resources(self, context: AbstractContext) -> ContextBuilder:
-        return ContextBuilder(context) \
+        builder = ContextBuilder(context) \
             .add_singleton('starlette_instance', 'starlette.applications.Starlette', {
                 'debug': self.debug
             }) \
@@ -46,25 +41,6 @@ class WebModule(AbstractModule):
                 'debug': self.debug
             }) \
             .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
-            .add_singleton('web.router', 'logos_web.router.Router', {
-                'context': CurrentContext(),
-                'server': Reference('starlette_instance')
-            }) \
-            .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
-                'router_register': Reference('web.router_register'),
-                'server': Reference('starlette_instance'),
-                'router': Reference('web.router')
-            }) \
-            .add_singleton('web.router_register', 'logos_web.register.RouterRegister', {
-                'parent': Decorated(context)
-            })
-
-    def _middleware_resources(self, builder: ContextBuilder) -> ContextBuilder:
-        from logos_cdi.resources import Singleton
-        from logos_cdi.references import Method
-        from logos_web.reference import NextMiddlewareReference
-
-        builder \
             .add_singleton('web.middleware_resolver', 'logos_web.middleware.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }) \
@@ -76,21 +52,34 @@ class WebModule(AbstractModule):
                 'templating': Reference('web.templating'),
                 'debug': self.debug
             }) \
-            .add('web.server', Singleton(Method('web.server_factory', 'create'), {}))
-        return builder
-
-    def _debug_resources(self, context: AbstractContext, builder: ContextBuilder) -> ContextBuilder:
-        return builder \
-            .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
-                'path': self.dirname / 'routes.yml',
-                'parent': Decorated(context)
+            .add_singleton('web.router', 'logos_web.router.Router', {
+                'context': CurrentContext(),
+                'server': Reference('starlette_instance')
             }) \
-            .add_service('web.template_module:web', 'logos_web.templating.functions.WebTemplateModule', {
+            .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
+                'router_register': Reference('web.router_register'),
                 'server': Reference('starlette_instance'),
-                'templating': Reference('web.templating'),
-                'request': Reference('web.request')
+                'router': Reference('web.router')
             }) \
-            .add_service('web.controller.home', 'logos_web.controller.HomeController', {
-                'templating': Reference('web.templating'),
-                'context': CurrentContext()
+            .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
+            .add_singleton('web.router_register', 'logos_web.register.RouterRegister', {
+                'parent': Decorated(context)
             })
+
+        if self.debug:
+            builder \
+                .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
+                    'path': self.dirname / 'routes.yml',
+                    'parent': Decorated(context)
+                }) \
+                .add_service('web.template_module:web', 'logos_web.templating.functions.WebTemplateModule', {
+                    'server': Reference('starlette_instance'),
+                    'templating': Reference('web.templating'),
+                    'request': Reference('web.request')
+                }) \
+                .add_service('web.controller.home', 'logos_web.controller.HomeController', {
+                    'templating': Reference('web.templating'),
+                    'context': CurrentContext()
+                })
+
+        return builder.build()
