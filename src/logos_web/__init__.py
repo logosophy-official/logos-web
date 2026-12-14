@@ -54,6 +54,11 @@ class WebModule(AbstractModule):
             .add_singleton('web.router', 'logos_web.router.Router', {
                 'context': CurrentContext(),
                 'server': Reference('starlette_instance')
+            }) \
+            .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
+                'router_register': Reference('web.router_register'),
+                'server': Reference('starlette_instance'),
+                'router': Reference('web.router')
             })
 
         if self.debug:
@@ -61,11 +66,6 @@ class WebModule(AbstractModule):
                 .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
                     'path': self.dirname / 'routes.yml',
                     'parent': Decorated(context)
-                }) \
-                .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
-                    'router_register': Reference('web.router_register'),
-                    'server': Reference('starlette_instance'),
-                    'router': Reference('web.router')
                 }) \
                 .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
                 .add_service('web.controller.home', 'logos_web.controller.HomeController', {
