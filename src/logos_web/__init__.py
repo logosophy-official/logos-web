@@ -40,11 +40,7 @@ class WebModule(AbstractModule):
                 'env': Reference('web.environment.request'),
                 'debug': self.debug
             }) \
-            .add_service('web.template_module:web', 'logos_web.templating.functions.WebTemplateModule', {
-                'server': Reference('starlette_instance'),
-                'templating': Reference('web.templating'),
-                'request': Reference('web.request')
-            }) \
+            .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
             .add_singleton('web.middleware_resolver', 'logos_web.middleware.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }) \
@@ -70,6 +66,11 @@ class WebModule(AbstractModule):
                 .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
                     'path': self.dirname / 'routes.yml',
                     'parent': Decorated(context)
+                }) \
+                .add_service('web.template_module:web', 'logos_web.templating.functions.WebTemplateModule', {
+                    'server': Reference('starlette_instance'),
+                    'templating': Reference('web.templating'),
+                    'request': Reference('web.request')
                 }) \
                 .add_service('web.controller.home', 'logos_web.controller.HomeController', {
                     'templating': Reference('web.templating'),

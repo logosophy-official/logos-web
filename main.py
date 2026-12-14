@@ -6,7 +6,7 @@ app = Application(
     modules=[
         CLIModule(),
         WebModule(
-            debug=False,
+            debug=True,
             middlewares=[
                 "web.middleware.logging",
             ]
