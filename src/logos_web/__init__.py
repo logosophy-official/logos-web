@@ -59,7 +59,8 @@ class WebModule(AbstractModule):
                 'router_register': Reference('web.router_register'),
                 'server': Reference('starlette_instance'),
                 'router': Reference('web.router')
-            })
+            }) \
+            .add('web.server', Singleton(Method('web.server_factory', 'create'), {}))
 
         if self.debug:
             builder \
@@ -67,7 +68,6 @@ class WebModule(AbstractModule):
                     'path': self.dirname / 'routes.yml',
                     'parent': Decorated(context)
                 }) \
-                .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
                 .add_service('web.controller.home', 'logos_web.controller.HomeController', {
                     'templating': Reference('web.templating'),
                     'context': CurrentContext()
