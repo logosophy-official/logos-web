@@ -92,3 +92,79 @@ def test_middleware_resolver_is_per_request():
     assert r2.status_code == 200
     assert r1.text == r2.text
     assert 'λogos-web' in r1.text
+
+
+class BoomEndpoint:
+    async def handle(self, context, request):
+        raise RuntimeError('boom!')
+
+
+class StubTemplating:
+    def __init__(self):
+        self.last_path = None
+        self.last_context = None
+    async def render(self, path, context):
+        self.last_path = path
+        self.last_context = context
+        return f'rendered:{path}'
+    async def render_response(self, path, context, status_code=200, headers=None):
+        from starlette.responses import HTMLResponse
+        self.last_path = path
+        self.last_context = context
+        return HTMLResponse(f'rendered:{path}:{status_code}', status_code=status_code)
+
+
+def test_exception_middleware_captures_error_in_debug():
+    """Em debug, exceção downstream vira página de erro renderizada."""
+    import asyncio
+    from starlette.requests import Request
+    from logos_web.middleware import ExceptionMiddleware
+    from logos_cdi.context import Context
+    from logos_cdi.container import Container
+    from logos_cdi.resources import Parameter
+
+    templating = StubTemplating()
+
+    class FailingNext:
+        async def handle(self, context, request):
+            raise RuntimeError('boom!')
+
+    ctx = Context(Container({
+        'next': Parameter(FailingNext()),
+        'web.templating': Parameter(templating),
+    }))
+    mw = ExceptionMiddleware('next', templating, debug=True)
+
+    scope = {'type': 'http', 'method': 'GET', 'path': '/test', 'headers': []}
+    request = Request(scope)
+    response = asyncio.run(mw.handle(ctx, request))
+    assert response.status_code == 500
+    assert templating.last_path == '@web:error.html'
+    assert templating.last_context['error_type'] == 'RuntimeError'
+    assert templating.last_context['error_message'] == 'boom!'
+
+
+def test_exception_middleware_returns_generic_500_without_debug():
+    """Fora do debug, exceção vira 500 genérico sem detalhes."""
+    import asyncio
+    from starlette.requests import Request
+    from logos_web.middleware import ExceptionMiddleware
+    from logos_cdi.context import Context
+    from logos_cdi.container import Container
+    from logos_cdi.resources import Parameter
+
+    templating = StubTemplating()
+
+    class FailingNext:
+        async def handle(self, context, request):
+            raise ValueError('segredo interno')
+
+    ctx = Context(Container({'next': Parameter(FailingNext())}))
+    mw = ExceptionMiddleware('next', templating, debug=False)
+
+    scope = {'type': 'http', 'method': 'GET', 'path': '/test', 'headers': []}
+    request = Request(scope)
+    response = asyncio.run(mw.handle(ctx, request))
+    assert response.status_code == 500
+    assert b'Internal Server Error' in response.body
+    assert templating.last_path is None
