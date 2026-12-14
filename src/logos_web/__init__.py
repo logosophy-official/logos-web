@@ -60,7 +60,10 @@ class WebModule(AbstractModule):
                 'server': Reference('starlette_instance'),
                 'router': Reference('web.router')
             }) \
-            .add('web.server', Singleton(Method('web.server_factory', 'create'), {}))
+            .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
+            .add_singleton('web.router_register', 'logos_web.register.RouterRegister', {
+                'parent': Decorated(context)
+            })
 
         if self.debug:
             builder \
