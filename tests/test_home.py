@@ -14,16 +14,15 @@ def test_home_returns_html():
     response = make_client().get('/')
     assert response.status_code == 200
     assert response.headers['content-type'].startswith('text/html')
-    assert response.text.lstrip().startswith('<!DOCTYPE html>')
+    assert response.text.lstrip().lower().startswith('<!doctype html>')
 
 
 def test_home_is_a_start_page():
     html = make_client().get('/').text
-    assert '<title>logos' in html
-    assert 'The install worked.' in html    # hero estilo Mistral
-    assert 'class="sunset-stripe"' in html   # faixa gradiente assinatura
-    assert 'class="steps"' in html           # cards de próximos passos
-    assert 'class="lambda"' in html          # marca λ no gradiente
+    assert 'λogos-web' in html
+    assert 'logos server:run' in html
+    assert 'logos-table' in html            # tabela de recursos
+    assert 'logos-footer' in html            # footer da prancha
 
 
 def test_home_shows_server_run_command():

@@ -1,0 +1,131 @@
+{% extends "@web:base.html" %}
+
+{% block title %}λogos-web — erro {{ error_type }}{% endblock %}
+
+{% block header_nav %}{% endblock %}
+
+{% block header_meta %}debug · stack trace{% endblock %}
+
+{% block extra_styles %}
+  .logos-hero .error-type {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    color: #EAF4FF;
+  }
+  .logos-hero .error-type .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline { margin-top: var(--space-3); font-size: 1.05rem; }
+  .logos-hero .request-line {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--logos-orange);
+    margin-top: var(--space-4);
+    text-transform: uppercase;
+  }
+
+  .trace-section {
+    margin: var(--space-8) 0 0;
+    padding: 0 clamp(1.5rem, 6vw, 6rem);
+    min-height: calc(100vh - 340px);
+    display: flex;
+    flex-direction: column;
+  }
+  .trace-section .terminal { flex: 1; display: flex; flex-direction: column; }
+  .trace-section .term-body { flex: 1; }
+  .trace-section .section-title { font-size: clamp(1.25rem, 2.5vw, 1.6rem); margin-bottom: var(--space-2); color: #FFFFFF; }
+  .trace-section .section-desc { color: var(--logos-trace); margin-bottom: var(--space-6); max-width: 62ch; }
+  .trace-section .section-desc code { color: #FFFFFF; }
+  .trace-section .error-message {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: #FFB59A;
+    background: rgba(249, 115, 22, 0.08);
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-6);
+    overflow-x: auto;
+  }
+
+  .body-box {
+    border: 1px solid rgba(191, 224, 255, 0.16);
+    border-radius: var(--radius-md);
+    padding: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-6);
+    overflow-x: auto;
+  }
+  .body-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(191, 224, 255, 0.55);
+    margin-bottom: var(--space-3);
+  }
+  .body-table { border-collapse: collapse; font-family: var(--font-mono); font-size: 0.82rem; }
+  .body-table td { padding: var(--space-1) var(--space-4) var(--space-1) 0; vertical-align: top; white-space: pre; }
+  .body-name { color: var(--logos-orange); }
+  .body-value { color: #EAF4FF; }
+
+  .terminal .term-body {
+    padding: var(--space-2) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: pre;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+  .tb-line { display: block; padding: 0 var(--space-6); white-space: pre; line-height: 1.2; }
+  .tb-line.tb-head { color: rgba(191, 224, 255, 0.55); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.68rem; }
+  .tb-line.tb-frame { color: var(--logos-trace); }
+  .tb-line.tb-frame .tb-file { color: #FFFFFF; }
+  .tb-line.tb-frame .tb-line-no { color: var(--logos-orange); }
+  .tb-line.tb-frame .tb-fn { color: var(--logos-trace); }
+  .tb-line.tb-frame .tb-in { color: rgba(191, 224, 255, 0.5); }
+  .tb-line.tb-code { color: rgba(234, 244, 255, 0.75); }
+  .tb-line.tb-exc {
+    color: var(--logos-orange);
+    font-weight: 500;
+    font-size: 0.88rem;
+    border-top: 1px solid rgba(191, 224, 255, 0.12);
+  }
+{% endblock %}
+
+{% block content %}
+<section class="logos-hero">
+  <h1 class="error-type"><span class="lambda">λ</span> {{ error_type }}</h1>
+  <p class="tagline">a aplicação está em modo debug — o erro foi revelado</p>
+  <p class="request-line">{{ method }} {{ path }} · 500</p>
+</section>
+
+<section class="trace-section">
+  <h2 class="section-title">Stack trace</h2>
+  <p class="section-desc">Exceção levantada durante o request. Esta página só é renderizada com <code>debug=True</code>.</p>
+
+  <p class="error-message">{{ error_message }}</p>
+
+  {% if body_kind %}
+  <div class="body-box">
+    <p class="body-label">body do request · {{ body_kind }}{% if content_type %} · {{ content_type }}{% endif %}</p>
+    <table class="body-table">
+      {% for f in body_fields %}
+      <tr><td class="body-name">{{ f.name }}</td><td class="body-value">{{ f.value }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="terminal">
+    <div class="term-bar">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <span style="margin-left:var(--space-2);">traceback · {{ error_type }}</span>
+    </div>
+    <div class="term-body">{% for line in traceback_lines %}{% if line.kind == 'frame' and line.file %}<span class="tb-line tb-frame">  <span class="tb-in">File</span> <span class="tb-file">"{{ line.file }}"</span>, <span class="tb-in">line</span> <span class="tb-line-no">{{ line.line }}</span>, <span class="tb-in">in</span> <span class="tb-fn">{{ line.func }}</span></span>
+{% else %}<span class="tb-line tb-{{ line.kind }}">{{ line.raw }}</span>
+{% endif %}{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer_note %}λogos-web · modo debug · em produção este erro vira um 500 genérico{% endblock %}

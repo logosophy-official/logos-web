@@ -1,0 +1,55 @@
+{% extends "@web:base.html" %}
+
+{% block title %}λogos-web — 404{% endblock %}
+
+{% block header_nav %}{% endblock %}
+
+{% block header_meta %}404 · not found{% endblock %}
+
+{% block extra_styles %}
+  .logos-hero {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .logos-hero .status {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(3.5rem, 10vw, 6rem);
+    color: #EAF4FF;
+    line-height: 1;
+  }
+  .logos-hero .status .lambda { font-style: italic; color: var(--logos-orange); }
+  .logos-hero .tagline {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--logos-trace);
+    margin-top: var(--space-3);
+    font-size: 1.05rem;
+  }
+  .logos-hero .request-line {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    color: var(--logos-orange);
+    margin-top: var(--space-4);
+    text-transform: uppercase;
+  }
+  .logos-hero .hero-actions { margin-top: var(--space-8); display: flex; gap: var(--space-4); }
+{% endblock %}
+
+{% block content %}
+<section class="logos-hero">
+  <h1 class="status"><span class="lambda">λ</span> 404</h1>
+  <p class="tagline">esta rota não está registrada no routes.yml</p>
+  <p class="request-line">{{ method }} {{ path }} · 404</p>
+  <div class="hero-actions">
+    <a href="/" class="btn btn-primary-orange">Voltar para a home</a>
+    <a href="/api/v1/hello" class="btn btn-ghost-dark">Testar /api/v1/hello</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block footer_note %}λogos-web · 404 · a rota catch-all /{full_path:path} atendeu este pedido{% endblock %}

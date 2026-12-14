@@ -3,3 +3,11 @@ routes:
     path: /
     methods: [GET]
     endpoint: web.controller.home:index
+  server_error:
+    path: /server-error
+    methods: [GET]
+    endpoint: web.controller.home:server_error
+  not_found:
+    path: /{path:path}
+    methods: [GET, POST, PUT, DELETE, PATCH]
+    endpoint: web.controller.home:not_found

@@ -51,7 +51,7 @@ def test_yaml_route_register_loads_routes(tmp_path):
     r1 = client.get('/')
     assert r1.status_code == 200
     assert r1.headers['content-type'].startswith('text/html')
-    assert '<title>logos' in r1.text
+    assert 'λogos-web' in r1.text
 
     r2 = client.get('/health')
     assert r2.status_code == 200
@@ -155,4 +155,4 @@ def test_default_module_routes_yml():
     response = client.get('/')
     assert response.status_code == 200
     assert response.headers['content-type'].startswith('text/html')
-    assert '<title>logos' in response.text
+    assert 'λogos-web' in response.text
