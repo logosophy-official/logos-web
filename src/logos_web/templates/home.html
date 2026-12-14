@@ -10,9 +10,10 @@
   <p class="tagline">servidor no ar · a instalação funcionou</p>
   <p class="lead">
     Esta é a start page padrão do <strong>logos-web</strong> — prova de que o servidor
-    está respondendo via CDI. Como o logos-web é um módulo, você não edita os arquivos
-    dele: crie seu próprio módulo, sobrescreva <code>web.controller.home</code> e esta
-    página some.
+    está respondendo via CDI com <code>ContextBuilder</code> (logos-cdi 0.8.1).
+    Em modo <code>debug</code> você vê rotas, controller e página de erro;
+    em produção (<code>debug=False</code>) só o essencial fica registrado.
+    Crie seu próprio módulo e sobrescreva <code>web.controller.home</code> — esta página some.
   </p>
   <div class="hero-actions">
     <a href="#conteudo" class="btn btn-primary-orange">Começar</a>
@@ -25,35 +26,40 @@
   <div class="split">
     <div>
       <h2 class="section-title">Próximos passos</h2>
-      <p class="section-desc">Quatro recursos para transformar esta start page na sua aplicação.</p>
+      <p class="section-desc">Cinco passos para transformar esta start page na sua aplicação.</p>
 
       <ol class="passos">
         <li>
           <span class="passo-idx">01</span>
           <div><span class="passo-titulo">Crie seu módulo</span><br>
-          <span class="passo-desc">depois do <code>WebModule</code>, com <code>LOGOS_APP_URL=seu_pacote.main:app</code></span></div>
+          <span class="passo-desc">use <code>ContextBuilder</code> no <code>define_context</code>, depois do <code>WebModule</code> em <code>main.py</code></span></div>
         </li>
         <li>
           <span class="passo-idx">02</span>
           <div><span class="passo-titulo">Sobrescreva a home</span><br>
-          <span class="passo-desc">registre <code>web.controller.home</code> no seu módulo — a rota <code>/</code> já aponta para ele</span></div>
+          <span class="passo-desc">registre <code>web.controller.home</code> no seu módulo — só fica ativo com <code>debug=True</code></span></div>
         </li>
         <li>
           <span class="passo-idx">03</span>
           <div><span class="passo-titulo">Adicione rotas</span><br>
-          <span class="passo-desc">seu próprio <code>web.router_register</code> + <code>routes.yml</code> no formato <code>recurso:método</code></span></div>
+          <span class="passo-desc">seu próprio <code>web.router_register</code> (YAML) — em debug sobrescreve o register vazio padrão</span></div>
         </li>
         <li>
           <span class="passo-idx">04</span>
+          <div><span class="passo-titulo">Middlewares</span><br>
+          <span class="passo-desc"><code>web.middleware.exception</code> captura erros e renderiza <code>error.html</code> em debug; <code>web.middleware.logging</code> loga cada request</span></div>
+        </li>
+        <li>
+          <span class="passo-idx">05</span>
           <div><span class="passo-titulo">Produção</span><br>
-          <span class="passo-desc"><code>LOGOS_APP_URL=... logos server:run --host 0.0.0.0 --port 8000</code></span></div>
+          <span class="passo-desc"><code>debug=False</code> + <code>logos server:run --host 0.0.0.0 --port 8000</code> — sem rotas padrão, sem stack trace</span></div>
         </li>
       </ol>
     </div>
 
     <div>
       <h2 class="section-title">Recursos registrados</h2>
-      <p class="section-desc">O que está vivo no container CDI desta aplicação.</p>
+      <p class="section-desc">O que está vivo no container CDI desta aplicação (logos-cdi 0.8.1).</p>
 
       <div class="table-wrap">
         <table class="logos-table">
@@ -77,7 +83,7 @@
     </div>
     <div class="term-body">
       <span class="prompt">λ</span> <span class="cmd">logos server:run --host 0.0.0.0 --port 8000</span><br>
-      <span style="color:#5B6478;">→ Application descoberta · rotas carregadas de routes.yml</span>
+      <span style="color:#5B6478;">→ Application descoberta via CDI · ContextBuilder · rotas de routes.yml (debug) ou register vazio (prod)</span>
     </div>
   </div>
 </section>
