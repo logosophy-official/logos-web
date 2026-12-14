@@ -7,14 +7,12 @@ from urllib.parse import urlencode
 
 
 class EmptyTemplateModule(AbstractTemplateModule):
-    """Módulo de template vazio: nenhuma função global exposta."""
 
     def define_functions(self) -> Mapping[str, Callable]:
         return {}
 
 
 class WebTemplateModule(AbstractTemplateModule):
-    """Funções de template do próprio logos-web, expostas como ``{{ web.* }}``."""
 
     def __init__(self, server: Starlette, templating: AbstractTemplating, request: Request):
         super().__init__()

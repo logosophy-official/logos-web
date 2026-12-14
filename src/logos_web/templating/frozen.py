@@ -5,7 +5,6 @@ from logos_web.templating.validation import validate_value
 
 
 def _validated_await(coro) -> Any:
-    """Aguarda a coroutine e valida o resultado com a regra de tipos básicos."""
     async def wrapper():
         value = await coro
         validate_value(value, 'retorno')
@@ -14,12 +13,6 @@ def _validated_await(coro) -> Any:
 
 
 class FrozenNamespace:
-    """Namespace somente leitura: acesso direto por atributo, sem escrita.
-
-    O ``__getattr__`` resolve o nome no mapeamento interno, então o Jinja2
-    acerta na primeira tentativa (sem cair no fallback de subscript do
-    ``Environment.getattr``); o ``__setattr__`` bloqueia qualquer atribuição.
-    """
 
     __slots__ = ('_mapping',)
 
@@ -45,15 +38,6 @@ class FrozenNamespace:
 
 
 class FrozenFunction:
-    """Callable somente leitura: delega a chamada e bloqueia o resto.
-
-    Impede que o template anexe atributos na função real ou alcance
-    internos como ``__globals__``; apenas ``__call__`` vaza.
-
-    Com ``debug=True`` valida argumentos e retorno com a mesma regra do
-    contexto (``validate_value``): funções de template só recebem e
-    devolvem tipos básicos ou ``Markup``.
-    """
 
     __slots__ = ('_func', '_debug')
 

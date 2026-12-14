@@ -51,7 +51,7 @@ def test_logging_middleware_wraps_endpoint(capsys):
 
 def test_middleware_chain_order():
     """Verifica que o resolver consome a lista em ordem FIFO."""
-    from logos_web.middleware import MiddlewareResolver
+    from logos_web.middleware.resolver import MiddlewareResolver
 
     resolver = MiddlewareResolver(['a', 'b', 'c'])
     assert resolver.first_middleware == 'a'
@@ -118,7 +118,7 @@ def test_exception_middleware_captures_error_in_debug():
     """Em debug, exceção downstream vira página de erro renderizada."""
     import asyncio
     from starlette.requests import Request
-    from logos_web.middleware import ExceptionMiddleware
+    from logos_web.middleware.exception import ExceptionMiddleware
     from logos_cdi.context import Context
     from logos_cdi.container import Container
     from logos_cdi.resources import Parameter
@@ -148,7 +148,7 @@ def test_exception_middleware_returns_generic_500_without_debug():
     """Fora do debug, exceção vira 500 genérico sem detalhes."""
     import asyncio
     from starlette.requests import Request
-    from logos_web.middleware import ExceptionMiddleware
+    from logos_web.middleware.exception import ExceptionMiddleware
     from logos_cdi.context import Context
     from logos_cdi.container import Container
     from logos_cdi.resources import Parameter

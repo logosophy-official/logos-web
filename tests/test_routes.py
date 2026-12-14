@@ -132,10 +132,10 @@ def test_add_route_name_programmatic():
     server = Starlette()
     ctx = Context(Container({
         'web.middleware_resolver': Parameter(
-            __import__('logos_web.middleware', fromlist=['MiddlewareResolver']).MiddlewareResolver([])
+            __import__('logos_web.middleware.resolver', fromlist=['MiddlewareResolver']).MiddlewareResolver([])
         ),
         'web.middleware': Parameter(
-            __import__('logos_web.middleware', fromlist=['EndpointTerminal']).EndpointTerminal(
+            __import__('logos_web.middleware.terminal', fromlist=['EndpointTerminal']).EndpointTerminal(
                 __import__('logos_cdi.references', fromlist=['Method']).Method('web.controller.home', 'index')
             )
         ),

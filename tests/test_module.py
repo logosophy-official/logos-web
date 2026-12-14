@@ -50,7 +50,7 @@ def test_server_run_command_execute_calls_uvicorn(monkeypatch):
     def fake_run(**kwargs):
         calls.update(kwargs)
 
-    monkeypatch.setattr('logos_web.commands.uvicorn.run', fake_run)
+    monkeypatch.setattr('uvicorn.run', fake_run)
     monkeypatch.setattr(sys, 'argv', ['logos', 'server:run', '--port', '7777'])
 
     make_app().get('cli.command').execute()

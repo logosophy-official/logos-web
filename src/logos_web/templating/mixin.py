@@ -5,7 +5,6 @@ from logos_web.templating.frozen import FrozenFunction, FrozenNamespace
 
 
 class TemplateModuleMixin:
-    """Mixin: monta os globals congelados a partir de um mapping de módulos."""
 
     def make_globals(self, modules: Mapping[str, AbstractTemplateModule], debug: bool = False) -> dict[str, Any]:
         return {

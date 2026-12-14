@@ -7,13 +7,6 @@ from logos_web.abstract import AbstractTemplateLoader
 
 
 class DirectoryTemplateLoader(AbstractTemplateLoader):
-    """Carrega todos os templates do diretório ``templates/`` dentro do módulo.
-
-    Cada módulo registra este loader apontando para o seu próprio ``dirname``;
-    os templates ficam disponíveis no Jinja2 como ``@<modulo>:<caminho_relativo>``.
-    A leitura de arquivos roda em thread (``asyncio.to_thread``) para não
-    bloquear o event loop.
-    """
 
     def __init__(self, path: str | Path):
         super().__init__()
@@ -37,11 +30,6 @@ class DirectoryTemplateLoader(AbstractTemplateLoader):
 
 
 class TemplateLoader(AbstractTemplateLoader):
-    """Agrega os templates de todos os loaders registrados pelos módulos.
-
-    Carrega os loaders em paralelo (``asyncio.gather``) e expõe cada módulo
-    sob o prefixo ``@<modulo>:``.
-    """
 
     def __init__(self, loaders: Mapping[str, AbstractTemplateLoader]):
         super().__init__()

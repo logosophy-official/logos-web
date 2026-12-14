@@ -10,13 +10,6 @@ _CONTAINER_TYPES = (list, tuple, set)
 
 
 class ContextTransformingTemplating(AbstractTemplating):
-    """Decorador de templating: transforma e valida o contexto antes de renderizar.
-
-    Envolve outro ``AbstractTemplating`` e, em cada render, percorre o contexto
-    uma única vez: converte objetos em tipos seguros (dict/str) e valida o
-    resultado no mesmo passo. Se algum valor não puder ser transformado,
-    levanta ``ValueError`` com o caminho completo antes de chegar no Jinja2.
-    """
 
     def __init__(self, nested: AbstractTemplating, transform: ContextTransformer = None, validate: bool = True):
         super().__init__()
@@ -25,13 +18,6 @@ class ContextTransformingTemplating(AbstractTemplating):
         self.validate = validate
 
     def transform(self, value: Any, path: str = 'value') -> Any:
-        """Converte um valor em tipo seguro, validando durante a travessia.
-
-        Tipos básicos e ``Markup`` passam direto; dict/list/tuple/set são
-        processados recursivamente; qualquer outro objeto vira ``vars(obj)``
-        (se tiver ``__dict__``) ou ``str(obj)``. Subclasses podem sobrescrever
-        para usar ``self`` (config, cache, etc.).
-        """
         if self._transform is not None:
             result = self._transform(value)
             if self.validate:
@@ -59,7 +45,6 @@ class ContextTransformingTemplating(AbstractTemplating):
         return result
 
     def _validate_value(self, value: Any, path: str) -> None:
-        """Valida recursivamente que o valor contém só tipos seguros."""
         t = type(value)
         if t in _SCALAR_TYPES or value is None:
             return

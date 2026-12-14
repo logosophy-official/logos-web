@@ -2,7 +2,6 @@ from argparse import ArgumentParser
 from os import environ
 from logos_cli.abstract import AbstractCommand
 from logos_cdi.application import AbstractModule
-import uvicorn
 
 
 class ServerRunCommand(AbstractCommand):
@@ -21,6 +20,8 @@ class ServerRunCommand(AbstractCommand):
         super().define_arguments(argument_parser)
 
     def execute(self) -> None:
+        import uvicorn
+
         if self.arguments.reload and self.arguments.workers > 1:
             raise ValueError('--reload e --workers > 1 sao mutuamente exclusivos no uvicorn')
 

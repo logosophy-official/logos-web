@@ -1,18 +1,11 @@
 from pathlib import Path
 from typing import Optional
 
-import yaml
-
 from logos_cdi.references import Method, Reference, AbstractReference
 from logos_web.abstract import AbstractRouteRegister, AbstractRouter
 
 
 class RouterRegister(AbstractRouteRegister):
-    """Registra rotas no router, delegando primeiro ao parent (se houver).
-
-    Ordem de execução: parent.define_routes() → rotas deste registro.
-    Use ``parent`` para encadear múltiplos módulos via CDI.
-    """
 
     def __init__(self, parent: Optional[AbstractRouteRegister] = None):
         self._parent = parent
@@ -24,20 +17,6 @@ class RouterRegister(AbstractRouteRegister):
 
 
 class YamlRouteRegister(AbstractRouteRegister):
-    """Carrega rotas de um arquivo YAML e registra no router.
-
-    Formato do arquivo — a chave de cada rota é o ``name``::
-
-        routes:
-          home:
-            path: /
-            methods: [GET]
-            endpoint: web.controller.home:index
-
-    O campo ``endpoint`` aceita ``recurso:método`` (vira ``Method``) ou só
-    ``recurso`` (vira ``Reference``). O ``parent`` é chamado depois, permitindo
-    que rotas deste arquivo tenham prioridade sobre o coringa do parent.
-    """
 
     def __init__(self, path: str | Path, parent: Optional[AbstractRouteRegister] = None):
         self.path = Path(path) if isinstance(path, str) else path
@@ -50,6 +29,8 @@ class YamlRouteRegister(AbstractRouteRegister):
         return Reference(value)
 
     def define_routes(self, router: AbstractRouter) -> AbstractRouter:
+        import yaml
+
         data = yaml.safe_load(self.path.read_text(encoding='utf-8')) or {}
         for name, route in (data.get('routes') or {}).items():
             router = router.add_route(

@@ -1,5 +1,4 @@
 import re
-import traceback
 
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
@@ -10,7 +9,6 @@ from logos_web.abstract import AbstractTemplating
 
 
 class HomeController:
-    """Serve a home page renderizada via Jinja2 (@web:home.html)."""
 
     RESOURCE_PREFIXES = ('web.', 'cli.command:')
     _FRAME_RE = re.compile(r'^\s*File "(?P<file>.+?)", line (?P<line>\d+), in (?P<func>.+)$')
@@ -55,6 +53,8 @@ class HomeController:
             return await self.templating.render_response('@web:error.html', context, status_code=500)
 
     def _parse_traceback(self, error: Exception) -> list[dict[str, str]]:
+        import traceback
+
         lines = []
         for raw in traceback.format_exception(error):
             for line in raw.splitlines():

@@ -20,7 +20,6 @@ RESERVED_GLOBALS = frozenset({'range'})
 
 
 def safe_range(*args: int) -> range:
-    """``range`` com teto de iterações: laço gigante de template falha cedo."""
     bounded = range(*args)
     if len(bounded) > MAX_RANGE:
         raise ValueError(f'range acima do limite de {MAX_RANGE} iterações')
@@ -28,11 +27,6 @@ def safe_range(*args: int) -> range:
 
 
 class SandboxedTemplateEnvironment(AbstractTemplateEnvironment):
-    """Serviço Singleton: cria e cacheia o ``SandboxedEnvironment`` base.
-
-    O env guarda o cache de compilação dos templates. Globals base
-    (``range`` seguro, sem filtros unsafe) são configurados aqui.
-    """
 
     def __init__(self, loader: AbstractTemplateLoader):
         super().__init__()
@@ -61,13 +55,6 @@ class SandboxedTemplateEnvironment(AbstractTemplateEnvironment):
 
 
 class RequestTemplateEnvironment(TemplateModuleMixin, AbstractTemplateEnvironment):
-    """Decorador por request: injeta os módulos do grupo CDI nos globals.
-
-    Recebe o env base (cacheado) e o mapping de módulos (``Group`` do CDI,
-    resolvido no contexto do request). A cada ``get_env``, faz ``update``
-    nos globals — mutando o dict existente porque os templates cacheados
-    seguram a referência a ele.
-    """
 
     def __init__(self, nested: AbstractTemplateEnvironment, modules: Mapping[str, AbstractTemplateModule], debug: bool = False):
         super().__init__()
@@ -82,12 +69,6 @@ class RequestTemplateEnvironment(TemplateModuleMixin, AbstractTemplateEnvironmen
 
 
 class Jinja2Templating(AbstractTemplating):
-    """Renderiza templates usando o ``AbstractTemplateEnvironment``.
-
-    Não sabe de CDI: recebe o env já com os globals do request e renderiza.
-    O ``cdi_context`` é repassado pro env service. Com ``debug=True``
-    valida o contexto em cada render.
-    """
 
     def __init__(self, env: AbstractTemplateEnvironment, debug: bool = False):
         super().__init__()

@@ -4,13 +4,6 @@ from markupsafe import Markup
 
 
 def validate_value(value: Any, path: str = 'value') -> None:
-    """Valida recursivamente que o valor contém só tipos básicos e ``Markup``.
-
-    Templates e funções de template só devem ver e devolver dado puro:
-    escalares, dict/list/tuple/set aninhados e ``Markup`` (o caminho
-    controlado para HTML). Qualquer objeto com API pública vira ``ValueError``
-    com o caminho completo — falha explícita e cedo.
-    """
     if isinstance(value, (str, int, float, bool)) or value is None or isinstance(value, Markup):
         return
     if isinstance(value, dict):
@@ -27,5 +20,4 @@ def validate_value(value: Any, path: str = 'value') -> None:
 
 
 def validate_context(context: Mapping[str, Any], path: str = 'context') -> None:
-    """Valida o contexto de um render com a mesma regra de ``validate_value``."""
     validate_value(context, path)

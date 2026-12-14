@@ -5,7 +5,7 @@ from logos_cdi.abstract import AbstractReference, AbstractContext
 from logos_cdi.container import Container
 from logos_cdi.resources import Parameter, Singleton
 from logos_web.abstract import AbstractRouter
-from logos_web.middleware import MiddlewareResolver, EndpointTerminal
+from logos_web.middleware.terminal import EndpointTerminal
 
 
 class Router(AbstractRouter):

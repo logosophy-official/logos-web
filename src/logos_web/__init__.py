@@ -41,13 +41,13 @@ class WebModule(AbstractModule):
                 'debug': self.debug
             }) \
             .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
-            .add_singleton('web.middleware_resolver', 'logos_web.middleware.MiddlewareResolver', {
+            .add_singleton('web.middleware_resolver', 'logos_web.middleware.resolver.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }) \
-            .add_singleton('web.middleware.logging', 'logos_web.middleware.LoggingMiddleware', {
+            .add_singleton('web.middleware.logging', 'logos_web.middleware.logging.LoggingMiddleware', {
                 'nested': NextMiddlewareReference()
             }) \
-            .add_service('web.middleware.exception', 'logos_web.middleware.ExceptionMiddleware', {
+            .add_service('web.middleware.exception', 'logos_web.middleware.exception.ExceptionMiddleware', {
                 'nested': NextMiddlewareReference(),
                 'templating': Reference('web.templating'),
                 'debug': self.debug
