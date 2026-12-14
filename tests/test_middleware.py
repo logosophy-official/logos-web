@@ -11,7 +11,7 @@ from logos_web.abstract import AbstractMiddleware
 
 
 def make_app(middlewares=None, extra_services=None):
-    module = WebModule(middlewares=middlewares)
+    module = WebModule(middlewares=middlewares, debug=True)
     if extra_services:
         original_define = module.define_context
         def define_context(context):

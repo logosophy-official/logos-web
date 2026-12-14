@@ -6,7 +6,7 @@ from logos_web import WebModule
 
 
 def make_client() -> TestClient:
-    app = Application(modules=[CLIModule(), WebModule()])
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
     return TestClient(app.get('web.server'))
 
 
@@ -31,6 +31,6 @@ def test_home_shows_server_run_command():
 
 
 def test_home_route_is_named():
-    app = Application(modules=[CLIModule(), WebModule()])
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
     server = app.get('web.server')
     assert server.url_path_for('home') == '/'

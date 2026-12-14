@@ -15,7 +15,7 @@ class WebModule(AbstractModule):
         self.debug = debug
 
     def define_context(self, context: AbstractContext) -> AbstractContext:
-        return ContextBuilder(context) \
+        builder = ContextBuilder(context) \
             .add_singleton('starlette_instance', 'starlette.applications.Starlette', {
                 'debug': self.debug
             }) \
@@ -50,23 +50,27 @@ class WebModule(AbstractModule):
             }) \
             .add_singleton('web.middleware.logging', 'logos_web.middleware.LoggingMiddleware', {
                 'nested': NextMiddlewareReference()
-            }) \
-            .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
-                'path': self.dirname / 'routes.yml',
-                'parent': Decorated(context)
-            }) \
-            .add_singleton('web.router', 'logos_web.router.Router', {
-                'context': CurrentContext(),
-                'server': Reference('starlette_instance')
-            }) \
-            .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
-                'router_register': Reference('web.router_register'),
-                'server': Reference('starlette_instance'),
-                'router': Reference('web.router')
-            }) \
-            .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
-            .add_service('web.controller.home', 'logos_web.controller.HomeController', {
-                'templating': Reference('web.templating'),
-                'context': CurrentContext()
-            }) \
-            .build()
+            })
+
+        if self.debug:
+            builder \
+                .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
+                    'path': self.dirname / 'routes.yml',
+                    'parent': Decorated(context)
+                }) \
+                .add_singleton('web.router', 'logos_web.router.Router', {
+                    'context': CurrentContext(),
+                    'server': Reference('starlette_instance')
+                }) \
+                .add_singleton('web.server_factory', 'logos_web.factory.ServerFactory', {
+                    'router_register': Reference('web.router_register'),
+                    'server': Reference('starlette_instance'),
+                    'router': Reference('web.router')
+                }) \
+                .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
+                .add_service('web.controller.home', 'logos_web.controller.HomeController', {
+                    'templating': Reference('web.templating'),
+                    'context': CurrentContext()
+                })
+
+        return builder.build()

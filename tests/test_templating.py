@@ -16,7 +16,7 @@ from logos_web.templating import WebTemplateModule, Jinja2Templating, FrozenName
 
 
 def make_client(extra: Container = None):
-    app = Application(modules=[CLIModule(), WebModule()])
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
     if extra is not None:
         original_define = app.define_context
         def define_context(context):
@@ -80,7 +80,7 @@ def test_group_exposes_module_as_template_global():
 def test_template_module_registered_via_convention():
     """O Group resolve os módulos no contexto do request (com web.request)."""
     from starlette.requests import Request
-    app = Application(modules=[CLIModule(), WebModule()])
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
     fake_request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': [], 'query_string': b''})
     base_ctx = app.get('web.environment.application').loader  # qualquer ref pra pegar o ctx base
     # pega o contexto base via um serviço que não precisa de request

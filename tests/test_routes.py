@@ -9,7 +9,7 @@ from logos_web.register import YamlRouteRegister
 
 
 def make_app(middlewares=None, tmp_path=None, routes_yml=None):
-    module = WebModule(middlewares=middlewares)
+    module = WebModule(middlewares=middlewares, debug=True)
     app = Application(modules=[CLIModule(), module])
     return app
 
@@ -29,7 +29,7 @@ def test_yaml_route_register_loads_routes(tmp_path):
         encoding='utf-8'
     )
 
-    module = WebModule()
+    module = WebModule(debug=True)
     original_define = module.define_context
     def define_context(context):
         ctx = original_define(context)
@@ -98,7 +98,7 @@ def test_yaml_route_name(tmp_path):
         encoding='utf-8'
     )
 
-    module = WebModule()
+    module = WebModule(debug=True)
     original_define = module.define_context
     def define_context(context):
         ctx = original_define(context)
@@ -149,7 +149,7 @@ def test_add_route_name_programmatic():
 
 def test_default_module_routes_yml():
     """O módulo padrão carrega o routes.yml empacotado e responde em /."""
-    app = Application(modules=[CLIModule(), WebModule()])
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
     server = app.get('web.server')
     client = TestClient(server)
     response = client.get('/')

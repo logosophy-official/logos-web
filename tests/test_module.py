@@ -10,7 +10,7 @@ from logos_web.commands import ServerRunCommand
 
 
 def make_app():
-    return Application(modules=[CLIModule(), WebModule()])
+    return Application(modules=[CLIModule(), WebModule(debug=True)])
 
 
 def test_module_registers_server_run_command():
@@ -22,7 +22,7 @@ def test_module_registers_server_run_command():
 
 
 def test_server_run_command_default_arguments():
-    cmd = ServerRunCommand(WebModule())
+    cmd = ServerRunCommand(WebModule(debug=True))
     parser = ArgumentParser()
     cmd.define_arguments(parser)
     args = parser.parse_args([])
@@ -33,7 +33,7 @@ def test_server_run_command_default_arguments():
 
 
 def test_server_run_command_custom_arguments():
-    cmd = ServerRunCommand(WebModule())
+    cmd = ServerRunCommand(WebModule(debug=True))
     parser = ArgumentParser()
     cmd.define_arguments(parser)
     args = parser.parse_args(['--port', '9000', '--host', '0.0.0.0', '--workers', '4', '--reload'])
