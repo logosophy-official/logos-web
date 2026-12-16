@@ -30,17 +30,19 @@ def test_server_run_command_default_arguments():
     assert args.host == '127.0.0.1'
     assert args.workers == 1
     assert args.reload is False
+    assert args.log_level == 'info'
 
 
 def test_server_run_command_custom_arguments():
     cmd = ServerRunCommand(WebModule(debug=True))
     parser = ArgumentParser()
     cmd.define_arguments(parser)
-    args = parser.parse_args(['--port', '9000', '--host', '0.0.0.0', '--workers', '4', '--reload'])
+    args = parser.parse_args(['--port', '9000', '--host', '0.0.0.0', '--workers', '4', '--reload', '--log-level', 'debug'])
     assert args.port == 9000
     assert args.host == '0.0.0.0'
     assert args.workers == 4
     assert args.reload is True
+    assert args.log_level == 'debug'
 
 
 def test_server_run_command_execute_calls_uvicorn(monkeypatch):
@@ -60,3 +62,16 @@ def test_server_run_command_execute_calls_uvicorn(monkeypatch):
     assert calls['host'] == '127.0.0.1'
     assert calls['workers'] == 1
     assert calls['reload'] is False
+
+
+def test_server_run_command_sets_log_level_env(monkeypatch):
+    """execute() deve propagar --log-level para LOG_LEVEL (lido pelo asgi.py)."""
+    import os
+
+    monkeypatch.setattr('uvicorn.run', lambda **kwargs: None)
+    monkeypatch.setattr(sys, 'argv', ['logos', 'server:run', '--log-level', 'debug'])
+    monkeypatch.delenv('LOG_LEVEL', raising=False)
+
+    make_app().get('cli.command').execute()
+
+    assert os.environ['LOG_LEVEL'] == 'DEBUG'

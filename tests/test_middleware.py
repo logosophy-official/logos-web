@@ -38,15 +38,15 @@ def test_no_middleware_returns_home_html():
     assert 'λogos-web' in response.text
 
 
-def test_logging_middleware_wraps_endpoint(capsys):
+def test_logging_middleware_wraps_endpoint(caplog):
     app = make_app(middlewares=['web.middleware.logging'])
     server = app.get('web.server')
     client = TestClient(server)
-    response = client.get('/')
+    with caplog.at_level('INFO', logger='logos_web.middleware.logging'):
+        response = client.get('/')
     assert response.status_code == 200
     assert 'λogos-web' in response.text
-    captured = capsys.readouterr()
-    assert '[logos-web] GET /' in captured.out
+    assert 'GET / - 200 -' in caplog.text
 
 
 def test_middleware_chain_order():
@@ -61,7 +61,7 @@ def test_middleware_chain_order():
     assert resolver.next() == 'web.endpoint'
 
 
-def test_two_middlewares_chain_in_order(capsys):
+def test_two_middlewares_chain_in_order(caplog):
     """Logging (head) chama Header, que chama o endpoint. Ordem: log → header → response."""
     app = make_app(
         middlewares=['web.middleware.logging', 'web.middleware.header'],
@@ -73,25 +73,53 @@ def test_two_middlewares_chain_in_order(capsys):
     )
     server = app.get('web.server')
     client = TestClient(server)
-    response = client.get('/')
+    with caplog.at_level('INFO', logger='logos_web.middleware.logging'):
+        response = client.get('/')
     assert response.status_code == 200
     assert 'λogos-web' in response.text
     assert response.headers['X-Middleware'] == 'header'
-    captured = capsys.readouterr()
-    assert '[logos-web] GET /' in captured.out
+    assert 'GET / - 200 -' in caplog.text
 
 
-def test_middleware_resolver_is_per_request():
-    """Duas requests BGB não compartilham estado do resolver (lista não esvazia)."""
-    app = make_app(middlewares=['web.middleware.logging'])
+def test_logging_middleware_logs_error_on_exception(caplog):
+    """Exceção downstream é logada com ERROR e re-lançada."""
+    import asyncio
+    import logging
+    from starlette.requests import Request
+    from logos_web.middleware.logging import LoggingMiddleware
+    from logos_cdi.context import Context
+    from logos_cdi.container import Container
+    from logos_cdi.resources import Parameter
+
+    class FailingNext:
+        async def handle(self, context, request):
+            raise RuntimeError('boom!')
+
+    ctx = Context(Container({'next': Parameter(FailingNext())}))
+    mw = LoggingMiddleware('next')
+
+    scope = {'type': 'http', 'method': 'GET', 'path': '/falha', 'headers': []}
+    request = Request(scope)
+    with caplog.at_level('INFO', logger='logos_web.middleware.logging'):
+        with pytest.raises(RuntimeError, match='boom!'):
+            asyncio.run(mw.handle(ctx, request))
+    assert any(r.levelno == logging.ERROR and 'GET /falha' in r.message and 'erro' in r.message for r in caplog.records)
+
+
+def test_middleware_resolver_is_per_request(caplog):
+    """Duas requests não compartilham estado do resolver: o middleware loga nas duas."""
+    app = make_app(middlewares=['web.middleware.exception', 'web.middleware.logging'])
     server = app.get('web.server')
     client = TestClient(server)
-    r1 = client.get('/')
-    r2 = client.get('/')
+    with caplog.at_level('INFO', logger='logos_web.middleware.logging'):
+        r1 = client.get('/')
+        r2 = client.get('/')
     assert r1.status_code == 200
     assert r2.status_code == 200
     assert r1.text == r2.text
     assert 'λogos-web' in r1.text
+    logs = [r for r in caplog.records if r.name == 'logos_web.middleware.logging']
+    assert len(logs) == 2
 
 
 class BoomEndpoint:

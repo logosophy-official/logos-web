@@ -5,11 +5,11 @@ from logos_cdi.builder import ContextBuilder
 from logos_cdi.resources import Singleton
 from logos_web.reference import NextMiddlewareReference
 from typing import List
-
+from os import environ
 
 class WebModule(AbstractModule):
 
-    def __init__(self, middlewares: List[str] = None, debug: bool = False):
+    def __init__(self, middlewares: List[str] = None, debug: bool = environ.get('LOGOS_DEBUG', False) == 'True'):
         super().__init__()
         self.middlewares = middlewares or []
         self.debug = debug
@@ -41,10 +41,10 @@ class WebModule(AbstractModule):
                 'debug': self.debug
             }) \
             .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
-            .add_singleton('web.middleware_resolver', 'logos_web.middleware.resolver.MiddlewareResolver', {
+            .add_context_singleton('web.middleware_resolver', 'logos_web.middleware.resolver.MiddlewareResolver', {
                 'middlewares': self.middlewares
             }) \
-            .add_singleton('web.middleware.logging', 'logos_web.middleware.logging.LoggingMiddleware', {
+            .add_context_singleton('web.middleware.logging', 'logos_web.middleware.logging.LoggingMiddleware', {
                 'nested': NextMiddlewareReference()
             }) \
             .add_service('web.middleware.exception', 'logos_web.middleware.exception.ExceptionMiddleware', {

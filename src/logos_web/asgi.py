@@ -1,7 +1,13 @@
+import logging
 from os import environ
 from sys import path as PATH
 from importlib import import_module
 from pathlib import Path
+
+logging.basicConfig(
+    level=environ.get('LOG_LEVEL', 'INFO').upper(),
+    format='%(asctime)s %(levelname)s %(name)s: %(message)s',
+)
 
 
 def _find_project_root(path: Path) -> Path:

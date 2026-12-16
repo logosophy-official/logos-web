@@ -20,7 +20,7 @@ class Router(AbstractRouter):
                 'web.request': Parameter(request),
                 'web.endpoint': Parameter(EndpointTerminal(endpoint))
             }))
-            return await self.context.get('web.middleware_resolver').dispatch(ctx, request)
+            return await ctx.get('web.middleware_resolver').dispatch(ctx, request)
         return handler
 
     def add_route(self, path: str, methods: list[str], endpoint: AbstractReference, name: Optional[str] = None) -> 'Router':
