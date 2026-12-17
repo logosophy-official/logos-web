@@ -12,6 +12,7 @@ from logos_cdi.resources import Service, Parameter
 from logos_cli import CLIModule
 from logos_web import WebModule
 from logos_web.abstract import AbstractTemplateModule
+from logos_web.templating import AccessTrackingTemplating, resolve_path
 from logos_web.templating import WebTemplateModule, Jinja2Templating, FrozenNamespace, TemplateLoader
 
 
@@ -452,3 +453,66 @@ def test_extra_modules_reserved_name_rejected():
     templating.env_service.modules = {'stub': StubTemplateModule()}
     with pytest.raises(ValueError, match="stub"):
         asyncio.run(templating.render('plain.html', {'stub': {}}))
+
+
+def make_tracking_templating() -> AccessTrackingTemplating:
+    inner = make_stub_templating(modules={})
+    templating = AccessTrackingTemplating(inner)
+    templating.loader = inner.loader
+    return templating
+
+
+def test_render_tracked_records_used_scalar():
+    templating = make_tracking_templating()
+    templating.loader.cache['scalar.html'] = 'ola {{ nome }}'
+    html, paths = asyncio.run(templating.render_tracked('scalar.html', {'nome': 'mundo', 'nao_usado': 'x'}))
+    assert html == 'ola mundo'
+    assert 'context.nome' in paths
+    assert 'context.nao_usado' not in paths
+
+
+def test_render_tracked_records_nested_paths():
+    templating = make_tracking_templating()
+    templating.loader.cache['nested.html'] = '{{ user.nome }}'
+    _, paths = asyncio.run(templating.render_tracked('nested.html', {'user': {'nome': 'eli', 'senha': '123'}}))
+    assert 'context.user.nome' in paths
+    assert 'context.user.senha' not in paths
+
+
+def test_render_tracked_records_iteration_and_condition():
+    templating = make_tracking_templating()
+    templating.loader.cache['loop.html'] = '{% if itens %}{% for item in itens %}{{ item }}{% endfor %}{% endif %}'
+    html, paths = asyncio.run(templating.render_tracked('loop.html', {'itens': ['a', 'b']}))
+    assert html == 'ab'
+    assert 'context.itens' in paths
+    assert "context.itens[0]" in paths
+    assert "context.itens[1]" in paths
+
+
+def test_render_keeps_contract():
+    templating = make_tracking_templating()
+    templating.loader.cache['plain2.html'] = 'valor {{ n }}'
+    html = asyncio.run(templating.render('plain2.html', {'n': 42}))
+    assert html == 'valor 42'
+
+
+def test_render_tracked_records_comparison():
+    templating = make_tracking_templating()
+    templating.loader.cache['cmp.html'] = '{% if total > 10 %}alto{% else %}baixo{% endif %}'
+    html, paths = asyncio.run(templating.render_tracked('cmp.html', {'total': 20}))
+    assert html == 'alto'
+    assert 'context.total' in paths
+
+
+def test_resolve_path_walks_recorded_paths():
+    context = {'user': {'nome': 'eli'}, 'itens': [{'id': 1}, {'id': 2}]}
+    assert resolve_path(context, 'context.user.nome') == 'eli'
+    assert resolve_path(context, 'context.itens[1].id') == 2
+    with pytest.raises(ValueError):
+        resolve_path(context, 'fora.user')
+
+
+def test_resolve_path_missing_key_raises():
+    context = {'user': {}}
+    with pytest.raises(KeyError):
+        resolve_path(context, 'context.user.nome')
