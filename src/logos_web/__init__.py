@@ -36,10 +36,11 @@ class WebModule(AbstractModule):
                 'modules': Group(r'^web\.template_module\:(?P<name>.+)$'),
                 'debug': self.debug
             }) \
-            .add_service('web.templating', 'logos_web.templating.engine.Jinja2Templating', {
+            .add_service('web.templating.inner', 'logos_web.templating.engine.Jinja2Templating', {
                 'env': Reference('web.environment.request'),
                 'debug': self.debug
             }) \
+            .add_reference('web.templating', 'web.templating.inner') \
             .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
             .add_context_singleton('web.middleware_resolver', 'logos_web.middleware.resolver.MiddlewareResolver', {
                 'middlewares': self.middlewares
@@ -68,6 +69,10 @@ class WebModule(AbstractModule):
 
         if self.debug:
             builder \
+                .add_service('web.templating', 'logos_web.templating.decorator.ContextTransformingTemplating', {
+                    'nested': Reference('web.templating.inner'),
+                    'debug': self.debug
+                }) \
                 .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
                     'path': self.dirname / 'routes.yml',
                     'parent': Decorated(context)
@@ -81,5 +86,7 @@ class WebModule(AbstractModule):
                     'templating': Reference('web.templating'),
                     'context': CurrentContext()
                 })
+        else:
+            builder.add_reference('web.templating', 'web.templating.inner')
 
         return builder.build()

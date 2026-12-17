@@ -402,7 +402,7 @@ def test_decorator_validates_after_transform():
     inner = make_stub_templating()
     inner.loader.cache['obj.html'] = '{{ obj }}'
     # transform que não trata objeto — devolve cru
-    templating = ContextTransformingTemplating(inner, transform=lambda v: v, validate=True)
+    templating = ContextTransformingTemplating(inner, transform=lambda v: v, debug=True)
     with pytest.raises(ValueError, match='context.obj'):
         asyncio.run(templating.render('obj.html', {'obj': object()}))
 
@@ -411,7 +411,7 @@ def test_decorator_validation_can_be_disabled():
     from logos_web.templating.decorator import ContextTransformingTemplating
     inner = make_stub_templating()
     inner.loader.cache['obj.html'] = 'ok'
-    templating = ContextTransformingTemplating(inner, transform=lambda v: 'x', validate=False)
+    templating = ContextTransformingTemplating(inner, transform=lambda v: 'x', debug=False)
     html = asyncio.run(templating.render('obj.html', {'obj': object()}))
     assert 'ok' in html
 
@@ -420,7 +420,7 @@ def test_decorator_validates_nested_path_after_transform():
     from logos_web.templating.decorator import ContextTransformingTemplating
     inner = make_stub_templating()
     inner.loader.cache['nested.html'] = 'ok'
-    templating = ContextTransformingTemplating(inner, transform=lambda v: v, validate=True)
+    templating = ContextTransformingTemplating(inner, transform=lambda v: v, debug=True)
     with pytest.raises(ValueError, match=r'context.itens\[0\]'):
         asyncio.run(templating.render('nested.html', {'itens': [object()]}))
 
