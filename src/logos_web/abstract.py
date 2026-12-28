@@ -45,12 +45,6 @@ class AbstractTemplateLoader(ABC):
     async def load(self) -> Mapping[str, str]: ...
 
 
-class AbstractTemplateEnvironment(ABC):
-
-    @abstractmethod
-    async def get_env(self) -> Any: ...
-
-
 class AbstractTemplating(ABC):
 
     @abstractmethod
@@ -59,3 +53,6 @@ class AbstractTemplating(ABC):
     async def render_response(self, path: str, context: Mapping[str, Any], status_code: int = 200, headers: Optional[Mapping[str, str]] = None) -> Response:
         html = await self.render(path, context)
         return HTMLResponse(html, status_code=status_code, headers=dict(headers) if headers else None)
+
+
+class AbstractSafeContextValue: ...

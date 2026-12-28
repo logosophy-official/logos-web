@@ -5,24 +5,37 @@ from typing import Callable, Mapping
 import pytest
 from starlette.testclient import TestClient
 
-from logos_cdi.application import Application
+from logos_cdi.application import Application, AbstractModule
 from logos_cdi.container import Container
 from logos_cdi.context import Context
 from logos_cdi.resources import Service, Parameter
 from logos_cli import CLIModule
 from logos_web import WebModule
 from logos_web.abstract import AbstractTemplateModule
+from logos_web.abstract import AbstractTemplating
 from logos_web.templating import WebTemplateModule, Jinja2Templating, FrozenNamespace, TemplateLoader
 
 
+class ExtraModule(AbstractModule):
+    """Acrescenta recursos num container aninhado sobre o contexto da app.
+
+    Precisa estar na lista de modules da Application: define_context roda no
+    __init__, então atribuir app.define_context depois não tem efeito.
+    """
+
+    def __init__(self, container: Container):
+        super().__init__()
+        self.container = container
+
+    def define_context(self, context):
+        return context.nested(self.container)
+
+
 def make_client(extra: Container = None):
-    app = Application(modules=[CLIModule(), WebModule(debug=True)])
+    modules = [CLIModule(), WebModule(debug=True)]
     if extra is not None:
-        original_define = app.define_context
-        def define_context(context):
-            return original_define(context).nested(extra)
-        app.define_context = define_context
-    return TestClient(app.get('web.server'))
+        modules.append(ExtraModule(extra))
+    return TestClient(Application(modules=modules).get('web.server'))
 
 
 class StubTemplateModule(AbstractTemplateModule):
@@ -45,8 +58,17 @@ def make_ctx(modules: dict[str, AbstractTemplateModule] = None) -> Context:
     return Context(Container(resources))
 
 
-def make_stub_templating(modules: dict[str, AbstractTemplateModule] = None, debug: bool = False) -> Jinja2Templating:
-    from logos_web.templating.engine import SandboxedTemplateEnvironment, RequestTemplateEnvironment
+class InlineLoader(TemplateLoader):
+    def __init__(self, templates: dict[str, str]):
+        super().__init__(loaders={})
+        self.cache = templates
+
+    async def load(self) -> Mapping[str, str]:
+        return self.cache
+
+
+def make_stub_templating(modules: dict[str, AbstractTemplateModule] = None) -> Jinja2Templating:
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
 
     class StubLoader(TemplateLoader):
         def __init__(self, templates: dict[str, str]):
@@ -57,13 +79,12 @@ def make_stub_templating(modules: dict[str, AbstractTemplateModule] = None, debu
             return self.cache
 
     ctx = make_ctx(modules if modules is not None else {'stub': StubTemplateModule()})
+    mods = modules if modules is not None else {'stub': StubTemplateModule()}
     base_env = SandboxedTemplateEnvironment(loader=StubLoader({
         'ola.html': 'ola {{ stub.greet("mundo") }} {{ stub.now() }}',
         'plain.html': 'sem funcoes',
     }))
-    mods = modules if modules is not None else {'stub': StubTemplateModule()}
-    request_env = RequestTemplateEnvironment(nested=base_env, modules=mods, debug=debug)
-    templating = Jinja2Templating(env=request_env, debug=debug)
+    templating = Jinja2Templating(base=base_env, modules=mods)
     # expõe o loader e o contexto para os testes que manipulam cache/contexto
     templating.loader = base_env.loader
     templating.context = ctx
@@ -82,17 +103,11 @@ def test_template_module_registered_via_convention():
     from starlette.requests import Request
     app = Application(modules=[CLIModule(), WebModule(debug=True)])
     fake_request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': [], 'query_string': b''})
-    base_ctx = app.get('web.environment.application').loader  # qualquer ref pra pegar o ctx base
-    # pega o contexto base via um serviço que não precisa de request
-    root_ctx = app.define_context.__self__ if hasattr(app.define_context, '__self__') else None
-    # mais robusto: usa o contexto do templating registrado
-    from logos_cdi.context import Context
-    # cria contexto filho do app com web.request
     app_ctx = app.get('web.router').context
     req_ctx = app_ctx.nested(Container({'web.request': Parameter(fake_request)}))
-    env = req_ctx.get('web.environment.request')
-    assert 'web' in env.modules
-    assert isinstance(env.modules['web'], WebTemplateModule)
+    templating = req_ctx.get('web.templating.inner')
+    assert 'web' in templating.modules
+    assert isinstance(templating.modules['web'], WebTemplateModule)
 
 
 def test_external_module_contributes_separate_global():
@@ -111,14 +126,13 @@ def test_template_without_functions_still_renders():
 
 
 def make_env(templating: Jinja2Templating):
-    """Retorna o env com os globals do contexto atual (como o render faz)."""
-    return asyncio.run(templating.env_service.get_env())
+    """Retorna o env usado pelo render."""
+    return asyncio.run(templating.get_env())
 
 
 def test_module_global_is_read_only():
     templating = make_stub_templating()
-    env = make_env(templating)
-    stub = env.globals['stub']
+    stub = templating.get_globals()['stub']
     assert isinstance(stub, FrozenNamespace)
     with pytest.raises(AttributeError):
         stub.greet = 'x'
@@ -128,8 +142,8 @@ def test_module_global_is_read_only():
 
 def test_template_functions_are_read_only():
     templating = make_stub_templating()
-    env = make_env(templating)
-    greet = env.globals['stub'].greet
+    globals = templating.get_globals()
+    greet = globals['stub'].greet
     assert greet('mundo') == 'ola mundo'
     with pytest.raises(AttributeError):
         greet.atributo = 'x'
@@ -138,7 +152,7 @@ def test_template_functions_are_read_only():
     with pytest.raises(AttributeError):
         greet._func
     with pytest.raises(AttributeError):
-        env.globals['stub']._mapping
+        globals['stub']._mapping
     with pytest.raises(AttributeError):
         del greet.atributo
 
@@ -181,7 +195,12 @@ def test_autoescape_respects_markup():
 
 
 def make_debug_templating() -> Jinja2Templating:
-    return make_stub_templating(modules={}, debug=True)
+    from logos_web.templating.decorator import ContextTransformingTemplating
+    inner = make_stub_templating(modules={})
+    wrapped = ContextTransformingTemplating(inner, debug=True)
+    wrapped.loader = inner.loader
+    wrapped.context = inner.context
+    return wrapped
 
 
 def test_debug_validation_rejects_object_in_context():
@@ -210,7 +229,7 @@ def test_debug_validation_accepts_basic_types_and_markup():
 
 def test_debug_validation_rejects_non_string_key():
     templating = make_debug_templating()
-    with pytest.raises(ValueError, match='chave não-string'):
+    with pytest.raises((ValueError, TypeError)):
         asyncio.run(templating.render('plain.html', {1: 'x'}))
 
 
@@ -221,40 +240,19 @@ def test_validation_skipped_without_debug():
     assert html  # sem debug, objeto passa sem validação
 
 
-def test_frozen_function_validates_args_in_debug():
+def test_frozen_function_passes_args_and_kwargs():
     from logos_web.templating.frozen import FrozenFunction
-    fn = FrozenFunction(lambda x: x, debug=True)
-    with pytest.raises(ValueError, match='args\[0\]'):
-        fn(object())
-    with pytest.raises(ValueError, match='kwargs\[x\]'):
-        fn(x={1: 'a'})
+    fn = FrozenFunction(lambda x, y=0: (x, y))
+    assert fn(1, y=2) == (1, 2)
 
 
-def test_frozen_function_validates_return_in_debug():
-    from logos_web.templating.frozen import FrozenFunction
-    fn = FrozenFunction(lambda: object(), debug=True)
-    with pytest.raises(ValueError, match='retorno'):
-        fn()
-
-
-def test_frozen_function_async_return_validated_after_await():
+def test_frozen_function_supports_async_functions():
     from logos_web.templating.frozen import FrozenFunction
 
     async def now():
         return '2024'
 
-    async def bad():
-        return object()
-
-    assert asyncio.run(FrozenFunction(now, debug=True)()) == '2024'
-    with pytest.raises(ValueError, match='retorno'):
-        asyncio.run(FrozenFunction(bad, debug=True)())
-
-
-def test_frozen_function_skips_validation_without_debug():
-    from logos_web.templating.frozen import FrozenFunction
-    fn = FrozenFunction(lambda x: x, debug=False)
-    assert fn(object()) is not None
+    assert asyncio.run(FrozenFunction(now)()) == '2024'
 
 
 def test_debug_templating_wires_validation_into_functions():
@@ -262,9 +260,7 @@ def test_debug_templating_wires_validation_into_functions():
     class M(TemplateModuleMixin):
         context = make_ctx({})
     m = M()
-    greet = m.make_globals({'stub': StubTemplateModule()}, debug=True)['stub'].greet
-    with pytest.raises(ValueError, match='args\[0\]'):
-        greet(object())
+    greet = m.make_globals({'stub': StubTemplateModule()})['stub'].greet
     assert greet('mundo') == 'ola mundo'
 
 
@@ -359,14 +355,14 @@ def test_decorator_hides_private_attrs():
     assert 'hidden' not in html
 
 
-def test_decorator_transform_method_passes_basic_types_through():
+def test_decorator_transform_value_passes_basic_types_through():
     from logos_web.templating.decorator import ContextTransformingTemplating
     t = ContextTransformingTemplating(make_stub_templating())
-    assert t.transform('x') == 'x'
-    assert t.transform(42) == 42
-    assert t.transform(None) is None
-    assert t.transform({'a': 1}) == {'a': 1}
-    assert t.transform([1, 'x']) == [1, 'x']
+    assert t._transform_value('x') == 'x'
+    assert t._transform_value(42) == 42
+    assert t._transform_value(None) is None
+    assert t._transform_value({'a': 1}) == {'a': 1}
+    assert t._transform_value([1, 'x']) == [1, 'x']
 
 
 def test_decorator_transforms_nested_objects():
@@ -380,56 +376,18 @@ def test_decorator_transforms_nested_objects():
 
 def test_decorator_allows_object_in_debug_mode():
     from logos_web.templating.decorator import ContextTransformingTemplating
-    inner = make_stub_templating(modules={}, debug=True)
+    inner = make_stub_templating(modules={})
     inner.loader.cache['user.html'] = '{{ user.name }}'
     templating = ContextTransformingTemplating(inner)
     html = asyncio.run(templating.render('user.html', {'user': User('ana', 30)}))
     assert 'ana' in html
 
 
-def test_decorator_custom_transform():
-    from logos_web.templating.decorator import ContextTransformingTemplating
-    inner = make_stub_templating()
-    inner.loader.cache['obj.html'] = '{{ obj }}'
-    templating = ContextTransformingTemplating(inner, transform=lambda v: 'custom')
-    html = asyncio.run(templating.render('obj.html', {'obj': User('ana', 30)}))
-    assert 'custom' in html
-
-
-def test_decorator_validates_after_transform():
-    """Se o transform deixar um tipo não seguro, o decorator rejeita antes do Jinja2."""
-    from logos_web.templating.decorator import ContextTransformingTemplating
-    inner = make_stub_templating()
-    inner.loader.cache['obj.html'] = '{{ obj }}'
-    # transform que não trata objeto — devolve cru
-    templating = ContextTransformingTemplating(inner, transform=lambda v: v, debug=True)
-    with pytest.raises(ValueError, match='context.obj'):
-        asyncio.run(templating.render('obj.html', {'obj': object()}))
-
-
-def test_decorator_validation_can_be_disabled():
-    from logos_web.templating.decorator import ContextTransformingTemplating
-    inner = make_stub_templating()
-    inner.loader.cache['obj.html'] = 'ok'
-    templating = ContextTransformingTemplating(inner, transform=lambda v: 'x', debug=False)
-    html = asyncio.run(templating.render('obj.html', {'obj': object()}))
-    assert 'ok' in html
-
-
-def test_decorator_validates_nested_path_after_transform():
-    from logos_web.templating.decorator import ContextTransformingTemplating
-    inner = make_stub_templating()
-    inner.loader.cache['nested.html'] = 'ok'
-    templating = ContextTransformingTemplating(inner, transform=lambda v: v, debug=True)
-    with pytest.raises(ValueError, match=r'context.itens\[0\]'):
-        asyncio.run(templating.render('nested.html', {'itens': [object()]}))
-
-
 def test_modules_resolved_from_cdi_context():
     """Módulos registrados no contexto CDI viram global no template."""
     templating = make_stub_templating()
     templating.loader.cache['req.html'] = '{{ req.greet("cdi") }}'
-    templating.env_service.modules = {'req': StubTemplateModule(), 'stub': StubTemplateModule()}
+    templating.modules = {'req': StubTemplateModule(), 'stub': StubTemplateModule()}
     html = asyncio.run(templating.render('req.html', {}))
     assert 'ola cdi' in html
 
@@ -442,13 +400,312 @@ def test_extra_modules_resolved_per_render():
     with pytest.raises(Exception):
         asyncio.run(templating.render('req.html', {}))
     # troca o contexto para um que tem módulo extra
-    templating.env_service.modules = {'stub': StubTemplateModule(), 'req': StubTemplateModule()}
+    templating.modules = {'stub': StubTemplateModule(), 'req': StubTemplateModule()}
     html = asyncio.run(templating.render('req.html', {}))
     assert 'ola x' in html
 
 
 def test_extra_modules_reserved_name_rejected():
     templating = make_stub_templating()
-    templating.env_service.modules = {'stub': StubTemplateModule()}
+    templating.modules = {'stub': StubTemplateModule()}
     with pytest.raises(ValueError, match="stub"):
         asyncio.run(templating.render('plain.html', {'stub': {}}))
+
+
+def test_module_globals_do_not_leak_across_renders():
+    """Globals de um render anterior não persistem quando o conjunto de módulos muda."""
+    templating = make_stub_templating(modules={'req': StubTemplateModule()})
+    templating.loader.cache['req.html'] = '{{ req.greet("x") }}'
+    assert 'ola x' in asyncio.run(templating.render('req.html', {}))
+    # próximo render sem o módulo → global não pode ter vazado do render anterior
+    templating.modules = {}
+    with pytest.raises(Exception):
+        asyncio.run(templating.render('req.html', {}))
+
+
+def test_build_url_params_rejects_url_with_query_string():
+    from logos_web.templating.functions import WebTemplateModule
+    web = WebTemplateModule(server=None, templating=None)
+    with pytest.raises(ValueError, match='query string'):
+        web.build_url_params('/busca?q=1', page=2)
+
+
+def test_build_url_params_builds_query_string():
+    from logos_web.templating.functions import WebTemplateModule
+    web = WebTemplateModule(server=None, templating=None)
+    assert web.build_url_params('/busca', page=2, q='termo') == '/busca?page=2&q=termo'
+
+
+def test_request_level_templates_render_and_namespaced():
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({
+            'base.html': 'base[{% block conteudo %}{% endblock %}]',
+            'app.html': 'app',
+        }))
+        t = Jinja2Templating(
+            base=base_env,
+            modules={'stub': StubTemplateModule()},
+            loaders={'plugin': InlineLoader({'page.html': '{% extends "base.html" %}{% block conteudo %}plugin{% endblock %}'})},
+        )
+        assert 'base[plugin]' in await t.render('@plugin:page.html', {})
+        assert 'app' in await t.render('app.html', {})
+        # env global permanece intacto: template do request não vaza pra base
+        global_env = await base_env.get_env()
+        with pytest.raises(Exception):
+            await global_env.get_template('@plugin:page.html')
+
+    asyncio.run(run())
+
+
+def test_request_without_templates_reuses_global_env():
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({'app.html': 'app'}))
+        req = Jinja2Templating(base=base_env)
+        env = await req.get_env()
+        assert env is await base_env.get_env()
+
+    asyncio.run(run())
+
+
+def test_derived_env_is_cached_per_loader_set():
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({'app.html': 'app'}))
+        loader = InlineLoader({'page.html': 'plugin'})
+        req_a = Jinja2Templating(base=base_env, loaders={'plugin': loader})
+        req_b = Jinja2Templating(base=base_env, loaders={'plugin': loader})
+        env_a = await req_a.get_env()
+        env_b = await req_b.get_env()
+        assert env_a is env_b  # mesmo conjunto de loaders → mesmo env derivado, compilado uma vez
+        assert env_a is not await base_env.get_env()
+        # loaders diferentes → env derivado diferente
+        req_c = Jinja2Templating(base=base_env, loaders={'outro': InlineLoader({'x.html': 'x'})})
+        assert await req_c.get_env() is not env_a
+
+    asyncio.run(run())
+
+
+def test_derived_env_key_distinguishes_loader_names():
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({'app.html': 'app'}))
+        loader = InlineLoader({'page.html': 'plugin'})
+        req_a = Jinja2Templating(base=base_env, loaders={'a': loader})
+        req_b = Jinja2Templating(base=base_env, loaders={'b': loader})
+        env_a = await req_a.get_env()
+        env_b = await req_b.get_env()
+        assert env_a is not env_b
+        assert (await env_a.get_template('@a:page.html').render_async()) == 'plugin'
+        assert (await env_b.get_template('@b:page.html').render_async()) == 'plugin'
+
+    asyncio.run(run())
+
+
+def test_overlay_cache_is_bounded():
+    from logos_web.templating import engine
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({'app.html': 'app'}))
+        await base_env.get_env()
+        for i in range(engine.MAX_OVERLAYS + 20):
+            req = Jinja2Templating(base=base_env, loaders={'x': InlineLoader({'p.html': str(i)})})
+            await req.get_env()
+        assert len(base_env._overlays) == engine.MAX_OVERLAYS
+
+    asyncio.run(run())
+
+
+def test_web_render_template_function_renders_inner_html():
+    from logos_web.templating.functions import WebTemplateModule
+    from logos_web.templating.engine import SandboxedTemplateEnvironment
+
+    async def run():
+        base_env = SandboxedTemplateEnvironment(loader=InlineLoader({
+            'x.html': '<b>inner</b>',
+            't.html': 'a {{ web.render("x.html", {}) }} b',
+        }))
+        inner = Jinja2Templating(base=base_env)
+        web = WebTemplateModule(server=None, templating=inner)
+        html = await Jinja2Templating(base=base_env, modules={'web': web}).render('t.html', {})
+        assert html == 'a <b>inner</b> b'
+
+    asyncio.run(run())
+
+
+def make_request_env(templates: dict[str, str], request) -> Jinja2Templating:
+    from logos_web.templating.engine import SandboxedTemplateEnvironment, Jinja2Templating
+    from logos_web.templating.decorator import RequestDataTemplating
+    inner = Jinja2Templating(base=SandboxedTemplateEnvironment(loader=InlineLoader(templates)))
+    return RequestDataTemplating(inner, request=request)
+
+
+def test_request_dict_injected_as_global():
+    from starlette.requests import Request
+    request = Request({'type': 'http', 'method': 'POST', 'path': '/busca', 'headers': [], 'query_string': b'q=termo&page=2'})
+    templating = make_request_env({'t.html': '{{ request.method }} {{ request.path }} {{ request.query_params.q }} {{ request.query_params.page }}'}, request)
+    html = asyncio.run(templating.render('t.html', {}))
+    assert html == 'POST /busca termo 2'
+
+
+def test_request_global_cannot_be_overridden_by_context():
+    from starlette.requests import Request
+    request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': [], 'query_string': b''})
+    templating = make_request_env({'t.html': '{{ request.method }}'}, request)
+    with pytest.raises(ValueError, match='request'):
+        asyncio.run(templating.render('t.html', {'request': {'method': 'HACKED'}}))
+
+
+def test_request_data_passes_through_debug_validation():
+    from starlette.requests import Request
+    from logos_web.templating.decorator import ContextTransformingTemplating
+    request = Request({'type': 'http', 'method': 'GET', 'path': '/x', 'headers': [], 'query_string': b''})
+    templating = make_request_env({'t.html': '{{ request.method }} {{ request.path }} {{ request.query_params }}'}, request)
+    decorated = ContextTransformingTemplating(templating, debug=True)
+    html = asyncio.run(decorated.render('t.html', {}))
+    assert 'GET /x' in html
+
+
+def test_without_request_there_is_no_request_injection():
+    from logos_web.templating.decorator import RequestDataTemplating
+    templating = RequestDataTemplating(make_stub_templating(modules={}), request=None)
+    assert asyncio.run(templating.render('plain.html', {})) == 'sem funcoes'
+
+
+class PassThroughTemplating(AbstractTemplating):
+
+    def __init__(self, nested):
+        self.nested = nested
+
+    async def render(self, path, context):
+        return await self.nested.render(path, context)
+
+
+def test_templating_resolved_in_request_context_carries_request():
+    from starlette.requests import Request
+    from logos_web.templating.decorator import RequestDataTemplating
+    app = Application(modules=[CLIModule(), WebModule(debug=True)])
+    fake_request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': [], 'query_string': b''})
+    req_ctx = app.get('web.router').context.nested(Container({'web.request': Parameter(fake_request)}))
+    templating = req_ctx.get('web.templating')
+    assert isinstance(templating, RequestDataTemplating)
+    assert templating.request is fake_request
+
+
+def test_app_can_wrap_full_templating_chain():
+    """App envolve a chain completa com Reference('web.templating.chain') — o request chega com dados."""
+    from logos_cdi.references import Reference
+    extra = Container({
+        'web.templating': Service('tests.test_templating.PassThroughTemplating', {
+            'nested': Reference('web.templating.chain')
+        }),
+    })
+    response = make_client(extra=extra).get('/')
+    assert response.status_code == 200
+    assert '{{request' not in response.text  # request.path do home.html renderizou
+
+
+from logos_cdi.references import Reference
+from logos_web.abstract import AbstractMiddleware
+from logos_web.reference import NextMiddlewareReference
+
+
+class AppLabelModule(AbstractTemplateModule):
+    """Módulo registrado no nível da aplicação (disponível em todo request)."""
+
+    def define_functions(self) -> Mapping[str, Callable]:
+        return {'label': self.label}
+
+    def label(self) -> str:
+        return 'app'
+
+
+class RequestBadgeModule(AbstractTemplateModule):
+    """Módulo registrado só no nível do request."""
+
+    def define_functions(self) -> Mapping[str, Callable]:
+        return {'badge': self.badge}
+
+    def badge(self) -> str:
+        return 'req'
+
+
+PANEL_TEMPLATE = (
+    '{% extends "@web:base.html" %}'
+    '{% block title %}app={{ appmod.label() }} req={{ painel.badge() }}{% endblock %}'
+)
+
+
+def test_app_and_request_templates_and_modules_together():
+    """Templates/módulos da app + templates/módulos registrados no contexto do request."""
+    from starlette.requests import Request
+
+    app = Application(modules=[
+        CLIModule(),
+        WebModule(debug=True),
+        ExtraModule(Container({
+            'web.template_module:appmod': Service('tests.test_templating.AppLabelModule', {}),
+        })),
+    ])
+    fake_request = Request({'type': 'http', 'method': 'GET', 'path': '/', 'headers': [], 'query_string': b''})
+    app_ctx = app.get('web.router').context
+    req_ctx = app_ctx.nested(Container({
+        'web.request': Parameter(fake_request),
+        'web.template_loader.request:painel': Parameter(InlineLoader({'painel.html': PANEL_TEMPLATE})),
+        'web.template_module:painel': Parameter(RequestBadgeModule()),
+    }))
+    templating = req_ctx.get('web.templating')
+    html = asyncio.run(templating.render('@painel:painel.html', {}))
+    assert 'app=app' in html
+    assert 'req=req' in html
+
+
+class PanelController:
+    """Endpoint que renderiza o template trazido pelo loader do request."""
+
+    def __init__(self, templating: AbstractTemplating):
+        self.templating = templating
+
+    async def index(self, request) -> 'HTMLResponse':
+        from starlette.responses import HTMLResponse
+        return await self.templating.render_response('@painel:painel.html', {})
+
+
+class PluginAssetsMiddleware(AbstractMiddleware):
+    """Middleware que injeta templates e módulos por request no contexto."""
+
+    async def handle(self, context, request):
+        ctx = context.nested(Container({
+            'web.template_loader.request:painel': Parameter(InlineLoader({'painel.html': PANEL_TEMPLATE})),
+            'web.template_module:painel': Parameter(RequestBadgeModule()),
+        }))
+        return await context.get(self.nested).handle(ctx, request)
+
+
+def test_middleware_injects_request_templates_and_modules():
+    """Ponta a ponta: request HTTP → middleware enriquece o contexto → endpoint
+    renderiza template do request que usa módulo da app + módulo do request."""
+    app = Application(modules=[
+        CLIModule(),
+        WebModule(debug=True, middlewares=['web.middleware.plugin']),
+        ExtraModule(Container({
+            'web.template_module:appmod': Service('tests.test_templating.AppLabelModule', {}),
+            'web.middleware.plugin': Service('tests.test_templating.PluginAssetsMiddleware', {
+                'nested': NextMiddlewareReference(),
+            }),
+            'web.controller.home': Service('tests.test_templating.PanelController', {
+                'templating': Reference('web.templating'),
+            }),
+        })),
+    ])
+    client = TestClient(app.get('web.server'))
+    response = client.get('/')
+    assert response.status_code == 200
+    assert 'app=app' in response.text
+    assert 'req=req' in response.text

@@ -3,7 +3,7 @@ from logos_cdi.abstract import AbstractContext
 from logos_cdi.application import AbstractModule
 from logos_cdi.builder import ContextBuilder
 from logos_cdi.resources import Singleton
-from logos_web.reference import NextMiddlewareReference
+from logos_web.reference import NextMiddlewareReference, OptionalReference
 from typing import List
 from os import environ
 
@@ -29,16 +29,12 @@ class WebModule(AbstractModule):
                 'loaders': Group(r'^web.template_loader:(?P<name>.+)')
             }) \
             .add_singleton('web.environment.application', 'logos_web.templating.engine.SandboxedTemplateEnvironment', {
-                'loader': Reference('web.template_loader'),
-            }) \
-            .add_service('web.environment.request', 'logos_web.templating.engine.RequestTemplateEnvironment', {
-                'nested': Reference('web.environment.application'),
-                'modules': Group(r'^web\.template_module\:(?P<name>.+)$'),
-                'debug': self.debug
-            }) \
+                'loader': Reference('web.template_loader')
+           }) \
             .add_service('web.templating.inner', 'logos_web.templating.engine.Jinja2Templating', {
-                'env': Reference('web.environment.request'),
-                'debug': self.debug
+                'base': Reference('web.environment.application'),
+                'modules': Group(r'^web\.template_module\:(?P<name>.+)$'),
+                'loaders': Group(r'^web\.template_loader\.request\:(?P<name>.+)$')
             }) \
             .add_reference('web.templating', 'web.templating.inner') \
             .add_service('web.template_module:web', 'logos_web.templating.functions.EmptyTemplateModule', {}) \
@@ -65,28 +61,32 @@ class WebModule(AbstractModule):
             .add('web.server', Singleton(Method('web.server_factory', 'create'), {})) \
             .add_singleton('web.router_register', 'logos_web.register.RouterRegister', {
                 'parent': Decorated(context)
-            })
+            }) \
+            .add_service('web.templating.decorated', 'logos_web.templating.decorator.ContextTransformingTemplating', {
+                'nested': Reference('web.templating.inner'),
+                'debug': self.debug
+            }) \
+            .add_service('web.templating.chain', 'logos_web.templating.decorator.RequestDataTemplating', {
+                'nested': Reference('web.templating.decorated'),
+                'request': OptionalReference('web.request')
+            }) \
+            .add_reference('web.templating', 'web.templating.chain')
 
         if self.debug:
             builder \
-                .add_service('web.templating', 'logos_web.templating.decorator.ContextTransformingTemplating', {
-                    'nested': Reference('web.templating.inner'),
-                    'debug': self.debug
-                }) \
                 .add_singleton('web.router_register', 'logos_web.register.YamlRouteRegister', {
                     'path': self.dirname / 'routes.yml',
                     'parent': Decorated(context)
                 }) \
                 .add_service('web.template_module:web', 'logos_web.templating.functions.WebTemplateModule', {
                     'server': Reference('starlette_instance'),
-                    'templating': Reference('web.templating'),
-                    'request': Reference('web.request')
+                    'templating': Reference('web.templating')
                 }) \
                 .add_service('web.controller.home', 'logos_web.controller.HomeController', {
                     'templating': Reference('web.templating'),
                     'context': CurrentContext()
                 })
         else:
-            builder.add_reference('web.templating', 'web.templating.inner')
+            builder.add_reference('web.templating.decorated', 'web.templating.inner')
 
         return builder.build()

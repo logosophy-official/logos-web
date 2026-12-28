@@ -1,15 +1,4 @@
-import inspect
 from typing import Any, Callable, Mapping
-
-from logos_web.templating.validation import validate_value
-
-
-def _validated_await(coro) -> Any:
-    async def wrapper():
-        value = await coro
-        validate_value(value, 'retorno')
-        return value
-    return wrapper()
 
 
 class FrozenNamespace:
@@ -39,11 +28,10 @@ class FrozenNamespace:
 
 class FrozenFunction:
 
-    __slots__ = ('_func', '_debug')
+    __slots__ = ('_func',)
 
-    def __init__(self, func: Callable, debug: bool = False):
+    def __init__(self, func: Callable):
         object.__setattr__(self, '_func', func)
-        object.__setattr__(self, '_debug', debug)
 
     def __getattribute__(self, name: str) -> Any:
         if name.startswith('_') and name != '__class__':
@@ -51,18 +39,7 @@ class FrozenFunction:
         return object.__getattribute__(self, name)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        debug = object.__getattribute__(self, '_debug')
-        if debug:
-            for index, arg in enumerate(args):
-                validate_value(arg, f'args[{index}]')
-            for key, value in kwargs.items():
-                validate_value(value, f'kwargs[{key}]')
-        result = object.__getattribute__(self, '_func')(*args, **kwargs)
-        if debug:
-            if inspect.iscoroutine(result):
-                return _validated_await(result)
-            validate_value(result, 'retorno')
-        return result
+        return object.__getattribute__(self, '_func')(*args, **kwargs)
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError('funções de template são somente leitura')
