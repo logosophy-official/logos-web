@@ -1,4 +1,5 @@
 import re
+from importlib import metadata
 
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
@@ -17,6 +18,13 @@ class HomeController:
         self.templating = templating
         self.context = context
 
+    @staticmethod
+    def _version() -> str:
+        try:
+            return metadata.version('logos-web')
+        except metadata.PackageNotFoundError:
+            return 'dev'
+
     def _module_resources(self) -> list[dict[str, str]]:
         found: dict[str, str] = {}
         ctx: AbstractContext | None = self.context
@@ -30,7 +38,8 @@ class HomeController:
         return [{'name': name, 'kind': kind} for name, kind in sorted(found.items())]
 
     async def index(self, request: Request) -> HTMLResponse:
-        return await self.templating.render_response('@web:home.html', {'resources': self._module_resources()})
+        context = {'resources': self._module_resources(), 'version': self._version()}
+        return await self.templating.render_response('@web:home.html', context)
 
     async def not_found(self, request: Request) -> HTMLResponse:
         context = {'method': request.method, 'path': request.url.path}

@@ -41,7 +41,10 @@
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  html { background: var(--logos-cyan); }
+  html {
+    background: var(--logos-cyan);
+    scroll-behavior: smooth;
+  }
   body {
     font-family: var(--font-body);
     font-size: 1rem;
@@ -80,6 +83,7 @@
   code {
     font-family: var(--font-mono);
     font-size: 0.85em;
+    overflow-wrap: anywhere;
   }
 
   /* ---------- Folhas de papel sobre a prancha (full width) ---------- */
@@ -118,6 +122,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
     padding: var(--space-6) clamp(1.5rem, 6vw, 6rem);
   }
   .logos-header .brand {
@@ -126,6 +132,12 @@
     font-size: 1.4rem;
     color: #EAF4FF;
     text-decoration: none;
+    white-space: nowrap;
+  }
+  .logos-header .header-right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
   }
   .logos-header .brand .lambda { font-style: italic; color: var(--logos-orange); }
   .logos-nav { display: flex; gap: var(--space-6); list-style: none; }
@@ -143,6 +155,12 @@
     text-transform: uppercase;
     color: rgba(191, 224, 255, 0.55);
   }
+  @media (max-width: 720px) {
+    .logos-header { padding: var(--space-4) var(--space-4); }
+    .logos-header .header-right { gap: var(--space-4); }
+    .logos-header .meta { display: none; }
+    .logos-nav { gap: var(--space-4); }
+  }
 
   /* ============================================================
      HERO (sobre a prancha)
@@ -151,11 +169,37 @@
     text-align: center;
     padding: var(--space-12) clamp(1.5rem, 6vw, 6rem);
   }
+  .logos-hero .hero-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--logos-trace);
+    border: 1px solid rgba(191, 224, 255, 0.25);
+    border-radius: 999px;
+    padding: var(--space-1) var(--space-3);
+    background: rgba(18, 62, 117, 0.45);
+  }
+  .logos-hero .hero-status .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--logos-orange);
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+  @keyframes live-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+    50% { opacity: 0.65; box-shadow: 0 0 0 5px rgba(249, 115, 22, 0); }
+  }
   .logos-hero .wordmark-hero {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: clamp(2.2rem, 5vw, 3.4rem);
     color: #EAF4FF;
+    margin-top: var(--space-4);
   }
   .logos-hero .wordmark-hero .lambda { font-style: italic; color: var(--logos-orange); }
   .logos-hero .tagline { margin-top: var(--space-3); font-size: 1.05rem; }
@@ -242,6 +286,12 @@
   .logos-table tbody tr { transition: background 0.12s; }
   .logos-table tbody tr:hover { background: rgba(11, 16, 38, 0.03); }
   .logos-table code { color: var(--logos-text); }
+  .logos-table .kind {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--logos-text);
+    overflow-wrap: anywhere;
+  }
 
   /* ============================================================
      PASSOS — uma linha por passo, ocupando a coluna da esquerda
@@ -294,6 +344,11 @@
   @media (max-width: 900px) {
     .split { grid-template-columns: 1fr; }
   }
+  @media (max-width: 720px) {
+    .table-wrap .logos-table { font-size: 0.72rem; table-layout: fixed; }
+    .table-wrap .logos-table th:first-child,
+    .table-wrap .logos-table td:first-child { width: 64%; }
+  }
 
   /* ============================================================
      TERMINAL
@@ -345,7 +400,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+    * { transition: none !important; animation: none !important; }
   }
 
   {% block extra_styles %}{% endblock %}
@@ -355,15 +410,17 @@
 
 <header class="logos-header">
   <a href="/" class="brand"><span class="lambda">λ</span>ogos-web</a>
-  {% block header_nav %}
-  <nav>
-    <ul class="logos-nav">
-      <li><a href="#conteudo">Conteúdo</a></li>
-      <li><a href="https://github.com/logosophy" target="_blank" rel="noopener">GitHub</a></li>
-    </ul>
-  </nav>
-  {% endblock %}
-  <span class="meta">{% block header_meta %}start page · v0.1.0{% endblock %}</span>
+  <div class="header-right">
+    {% block header_nav %}
+    <nav>
+      <ul class="logos-nav">
+        <li><a href="#conteudo">Conteúdo</a></li>
+        <li><a href="https://github.com/logosophy" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </nav>
+    {% endblock %}
+    <span class="meta">{% block header_meta %}start page · v0.1.0{% endblock %}</span>
+  </div>
 </header>
 
 {% block content %}{% endblock %}

@@ -2,23 +2,27 @@
 
 {% block title %}λogos-web — start page{% endblock %}
 
+{% block header_meta %}start page · v{{ version }}{% endblock %}
+
+{% block footer_note %}λogos-web {{ version }} · start page servida por web.controller.home:index{% endblock %}
+
 {% block meta_description %}<meta name="description" content="logos-web start page: seu servidor logos está no ar. Configure rotas em routes.yml e crie seus endpoints.">{% endblock %}
 
 {% block content %}
 <section class="logos-hero">
+  <p class="hero-status"><span class="live-dot"></span>GET {{ request.path }} · 200 OK</p>
   <h1 class="wordmark-hero"><span class="lambda">λ</span>ogos-web</h1>
   <p class="tagline">servidor no ar · a instalação funcionou</p>
   <p class="lead">
-    {{request.path}}
     Esta é a start page padrão do <strong>logos-web</strong> — prova de que o servidor
-    está respondendo via CDI com <code>ContextBuilder</code> (logos-cdi 0.8.1).
+    está respondendo via CDI com <code>ContextBuilder</code>.
     Em modo <code>debug</code> você vê rotas, controller e página de erro;
     em produção (<code>debug=False</code>) só o essencial fica registrado.
     Crie seu próprio módulo e sobrescreva <code>web.controller.home</code> — esta página some.
   </p>
   <div class="hero-actions">
     <a href="#conteudo" class="btn btn-primary-orange">Começar</a>
-    <a href="https://logosophy.github.io" target="_blank" rel="noopener" class="btn btn-ghost-dark">Documentação</a>
+    <a href="https://github.com/logosophy" target="_blank" rel="noopener" class="btn btn-ghost-dark">Documentação</a>
   </div>
 </section>
 
@@ -38,17 +42,17 @@
         <li>
           <span class="passo-idx">02</span>
           <div><span class="passo-titulo">Sobrescreva a home</span><br>
-          <span class="passo-desc">registre <code>web.controller.home</code> no seu módulo — só fica ativo com <code>debug=True</code></span></div>
+          <span class="passo-desc">registre <code>web.controller.home</code> no seu módulo — as rotas padrão (incluindo <code>/</code>) só existem com <code>debug=True</code></span></div>
         </li>
         <li>
           <span class="passo-idx">03</span>
           <div><span class="passo-titulo">Adicione rotas</span><br>
-          <span class="passo-desc">seu próprio <code>web.router_register</code> (YAML) — em debug sobrescreve o register vazio padrão</span></div>
+          <span class="passo-desc">seu próprio <code>web.router_register</code> (YAML) — em debug sobrescreve o <code>routes.yml</code> padrão do módulo; em produção o register é vazio</span></div>
         </li>
         <li>
           <span class="passo-idx">04</span>
           <div><span class="passo-titulo">Middlewares</span><br>
-          <span class="passo-desc"><code>web.middleware.exception</code> captura erros e renderiza <code>error.html</code> em debug; <code>web.middleware.logging</code> loga cada request</span></div>
+          <span class="passo-desc"><code>web.middleware.exception</code> captura erros (renderiza <code>error.html</code> em debug) e <code>web.middleware.logging</code> loga cada request — ative-os em <code>WebModule(middlewares=[...])</code></span></div>
         </li>
         <li>
           <span class="passo-idx">05</span>
@@ -60,7 +64,7 @@
 
     <div>
       <h2 class="section-title">Recursos registrados</h2>
-      <p class="section-desc">O que está vivo no container CDI desta aplicação (logos-cdi 0.8.1).</p>
+      <p class="section-desc">O que está vivo no container CDI desta aplicação.</p>
 
       <div class="table-wrap">
         <table class="logos-table">
@@ -69,7 +73,7 @@
           </thead>
           <tbody>
             {% for r in resources %}
-            <tr><td><code>{{ r.name }}</code></td><td>{{ r.kind }}</td></tr>
+            <tr><td><code>{{ r.name }}</code></td><td><span class="kind">{{ r.kind }}</span></td></tr>
             {% endfor %}
           </tbody>
         </table>
