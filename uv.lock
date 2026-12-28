@@ -112,10 +112,10 @@ wheels = [
 
 [[package]]
 name = "logos-cdi"
-version = "0.8.1"
+version = "0.9.1"
 source = { registry = "https://pypi.fury.io/logosophy/" }
 wheels = [
-    { url = "https://pypi.fury.io/logosophy/-/ver_2hleqB/logos_cdi-0.8.1-py3-none-any.whl", hash = "sha256:8d7c2b3e752f8058e7325e939b0d48ba78f9fdd0d7ee509042f370ede964d342" },
+    { url = "https://pypi.fury.io/logosophy/-/ver_3ZKNX/logos_cdi-0.9.1-py3-none-any.whl", hash = "sha256:043d1318ae3011d6908813282883a6b8b9529c9d2d6ac19df3385f8ed70353e1" },
 ]
 
 [[package]]
@@ -131,7 +131,7 @@ wheels = [
 
 [[package]]
 name = "logos-web"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },
